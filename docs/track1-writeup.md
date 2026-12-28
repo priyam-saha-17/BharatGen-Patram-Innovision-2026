@@ -24,7 +24,7 @@ Each set has 16 synthetic statements: 6 good ones, some of them photocopied, sla
 | B, new statements | 14 of 16 | 0 of 10 | 1 of 6 | 7 of 16, 1 wrongly cleared |
 | **C, new statements, final rules** | **16 of 16** | **0 of 10** | **0 of 6** | 6 of 16, 4 wrongly cleared |
 
-We improved the prompts and rules after sets A and B. They were fixed, and tagged `frozen` in Git, before set C was read. A statement takes about 13 seconds.
+We improved the prompts and rules after sets A and B. They were fixed in commit `d2dacae`, before set C was read. A statement takes about 13 seconds.
 
 We also compared single rows on four pages of the public AgamiAI statement set, each in four conditions (460 rows):
 
