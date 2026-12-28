@@ -20,7 +20,7 @@ function groupReasons(reasons){
  }
  return [...other,...[...groups].map(([kind,pages])=>{const count=[...pages.values()].flat().length;return `${count} row${count===1?'':'s'} to check, because ${kind}: ${[...pages].map(([p,rows])=>`page ${p} row${rows.length===1?'':'s'} ${rows.join(', ')}`).join('; ')}`;})];
 }
-async function api(path,options){let r=await fetch('/api'+path,options);let d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));return d;}
+async function api(path,options){let r=await fetch('/api'+path,options);let d;try{d=await r.json();}catch{throw Error('The server was interrupted before it finished. Please try again in a minute.');}if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));return d;}
 
 function App(){
  const dialogRef=useRef(null);

@@ -36,7 +36,7 @@ We also compared single rows on four pages of the public [AgamiAI statement set]
 
 The percentages are the rows accepted without a person. Patram makes bad scans usable, and the two proofs removed every wrong row on these pages. The fourth condition, a printed instruction to the software, changed no LedgerLens result.
 
-**Worked example.** The first AgamiAI statement has 6 pages and 162 rows. LedgerLens accepted 131 rows, all correct, and sent 31 to a person. In 20 of the 31, the statement's own printed balances do not add up, and these are all the breaks it contains. In the other 11, Patram's two readings differed. The decision is REVIEW, in about 30 seconds.
+**Worked example.** The first AgamiAI statement has 6 pages and 162 rows. LedgerLens accepted 131 rows, all correct, and sent 31 to a person. In 20 of the 31, the statement's own printed balances do not add up, and these are all the breaks it contains. In the other 11, Patram's two readings differed. The decision is REVIEW, in under a minute on the live demo.
 
 ## After the decision
 

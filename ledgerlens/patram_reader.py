@@ -57,8 +57,11 @@ class Reader:
     def read_page(self, image, first_page):
         start = time.time()
         w, h = image.size
+        # Each picture is encoded once here, so that three pages at a time fit on a small server.
+        halves = [self.encode(image.crop((0, a, w, b))) for a, b in ((0, int(h * .6)), (int(h * .4), h))]
+        image = self.encode(image)
         jobs = [(image, PROMPT_PAGE, 4000)]
-        jobs += [(image.crop((0, a, w, b)), PROMPT_HALF, 3000) for a, b in ((0, int(h * .6)), (int(h * .4), h))]
+        jobs += [(half, PROMPT_HALF, 3000) for half in halves]
         jobs.append((image, PROMPT_SIDE, 2000))
         if first_page:
             jobs.append((image, PROMPT_HEADER, 300))
@@ -105,12 +108,16 @@ class ApiReader(Reader):
                     raise RuntimeError(f'Patram API cannot be reached: {e}') from None
                 time.sleep(2 ** (attempt + 1))
 
+    @staticmethod
+    def encode(page):
+        buffer = io.BytesIO()
+        page.convert('RGB').save(buffer, 'JPEG', quality=95)
+        return 'data:image/jpeg;base64,' + base64.b64encode(buffer.getvalue()).decode()
+
     def ask(self, image, prompt, max_new_tokens):
         pictures = []
         for page in image if isinstance(image, list) else [image]:
-            buffer = io.BytesIO()
-            page.convert('RGB').save(buffer, 'JPEG', quality=95)
-            url = 'data:image/jpeg;base64,' + base64.b64encode(buffer.getvalue()).decode()
+            url = page if isinstance(page, str) else self.encode(page)
             pictures.append({'type': 'image_url', 'image_url': {'url': url}})
         answer = self.call('/chat/completions', {
             'model': self.model, 'temperature': 0, 'max_tokens': max_new_tokens,
