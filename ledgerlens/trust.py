@@ -2,7 +2,7 @@
 
 The description is read once and is not proved by either check.
 
-accept   both reads give the same date, debit, credit and balance, AND previous balance + credit - debit = balance
+accept   both reads give the same date, amount and balance, AND previous balance + credit - debit = balance
 review   the row was read, but one of those two proofs is missing
 abstain  a needed cell is missing or unreadable, so no value is offered
 """
@@ -60,7 +60,10 @@ def decide(reading, previous_balance=None, currency='INR'):
     """reading: {'whole': str, 'halves': [str, str], 'header': str | None}. Returns the rows and the last balance read."""
     if reading.get('header') is not None:
         previous_balance = parse_amount(header(reading).get('opening balance'), currency)
-    second = {r['values'] for half in reading['halves'] for r in parse_rows(half, HALF, currency) if r['values']}
+    # The lower half has no column headings, so Patram can put an amount on the wrong side there.
+    # Only the balance can prove the side; the second read confirms the date, the amount and the balance.
+    key = lambda v: (v[0], v[1] + v[2], v[3])
+    second = {key(r['values']) for half in reading['halves'] for r in parse_rows(half, HALF, currency) if r['values']}
     result = []
     for row in parse_rows(reading['whole'], PAGE, currency):
         v = row['values']
@@ -69,7 +72,7 @@ def decide(reading, previous_balance=None, currency='INR'):
             # A failed payment changes nothing, so its printed balance still anchors the next row.
             previous_balance = row['balance']
         else:
-            agrees = v in second
+            agrees = key(v) in second
             balances = previous_balance is not None and previous_balance - v[1] + v[2] == v[3]
             why = []
             if not agrees:

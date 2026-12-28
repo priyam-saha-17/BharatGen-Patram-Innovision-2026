@@ -36,6 +36,11 @@ def test_misread_balance_also_holds_back_the_next_row():
 def test_wrong_date_is_caught_by_the_second_read():
     assert statuses(change(1, 0, '07-01-2024')) == ['accept', 'review', 'accept']
 
+def test_amount_on_the_wrong_side():
+    swapped = [*ROWS[:1], ('02-01-2024', 'UPI-SHOP', '-', '50.00', '1,050.00'), ROWS[2]]
+    assert statuses(second=swapped) == ['accept'] * 3            # the balance proves the side
+    assert statuses(first=swapped) == ['accept', 'review', 'accept']
+
 def test_dropped_row_breaks_the_chain():
     assert statuses([ROWS[0], ROWS[2]]) == ['accept', 'review']
 
