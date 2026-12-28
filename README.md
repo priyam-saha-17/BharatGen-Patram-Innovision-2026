@@ -47,7 +47,7 @@ The extraction flow, exact technology stack, review rules and ML models.
 
 LedgerLens can read every page as a picture with BharatGen's Patram 1.5 instead of Tesseract. This is the entry for the Patram Innovision Hackathon, Track 1: checking the bank statements that clients send to an accountant's office. It runs in LedgerLens through Patram's API, so there is no Playground workflow file.
 
-1. Copy `patram.env.example` to `patram.env` and fill in the API address and key.
+1. Copy `patram.env.example` to `patram.env` and add your key.
 2. `./track1.sh check` reads one test statement.
 3. `./track1.sh run` reads all 16 and prints the results table. `./track1.sh score` prints it again from the saved readings, without a key.
 

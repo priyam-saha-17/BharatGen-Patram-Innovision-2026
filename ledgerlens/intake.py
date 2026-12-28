@@ -17,7 +17,9 @@ def screen(result, request):
     plain = lambda v: ''.join(c for c in str(v or '').upper() if c.isalnum())
     back, look = [], []
     if not rows and not any(account.get(k) for k in ('account_number', 'opening_balance_paise', 'closing_balance_paise')):
-        return {'outcome': 'RETURN', 'reasons': ['This is not a bank statement.']}
+        # Only when Patram looked for the details and said they are not there; no answer at all proves nothing.
+        said = 'not found' in (pages[0].get('patram_reading', {}).get('header') or '').lower() if pages else False
+        return {'outcome': 'RETURN', 'reasons': ['This is not a bank statement.']} if said else {'outcome': 'REVIEW', 'reasons': ['The pages could not be read.']}
     for key, name, limit in (('holder', 'Account holder', .8), ('account_number', 'Account number', .8)):
         found, wanted = plain(account.get(key)), plain(request[key])
         if not found:
