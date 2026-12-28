@@ -50,6 +50,10 @@ PROMPT_TOTAL_LINE = ('Find the line on this receipt that states the grand total.
 CERTIFICATES = ssl.create_default_context(cafile=certifi.where())
 
 
+class PatramUnavailable(RuntimeError):
+    """Patram is not set up, cannot be reached or refuses to answer. The caller then uses the backup reader."""
+
+
 class Reader:
     """What to ask about a page. Subclasses supply ask(image or list of images, prompt, max_new_tokens)."""
     parallel = 5
@@ -96,16 +100,17 @@ class ApiReader(Reader):
         request = urllib.request.Request(self.base_url + path, json.dumps(body).encode() if body else None, headers)
         for attempt in range(tries):
             try:
-                with urllib.request.urlopen(request, timeout=180, context=CERTIFICATES) as response:
+                with urllib.request.urlopen(request, timeout=90, context=CERTIFICATES) as response:
                     return json.load(response)
             except urllib.error.HTTPError as e:
-                if (e.code != 429 and e.code < 500) or attempt == tries - 1:
-                    raise RuntimeError(f'Patram API answered {e.code}: {e.read()[:300].decode(errors="replace")}') from None
+                # A busy server (429) is worth waiting for. Any other failure goes to the backup reader sooner.
+                if (e.code != 429 and e.code < 500) or attempt >= (tries if e.code == 429 else 3) - 1:
+                    raise PatramUnavailable(f'Patram API answered {e.code}: {e.read()[:300].decode(errors="replace")}') from None
                 wait = e.headers.get('Retry-After', '')
                 time.sleep(min(60, int(wait) if wait.isdigit() else 2 ** (attempt + 1)))
             except (urllib.error.URLError, TimeoutError) as e:
-                if attempt == tries - 1:
-                    raise RuntimeError(f'Patram API cannot be reached: {e}') from None
+                if attempt >= 2:
+                    raise PatramUnavailable(f'Patram API cannot be reached: {e}') from None
                 time.sleep(2 ** (attempt + 1))
 
     @staticmethod
@@ -138,5 +143,5 @@ def get_reader():
     load_settings()
     url = os.environ.get('PATRAM_BASE_URL')
     if not url:
-        raise RuntimeError('Put the Patram API address and key in patram.env first.')
+        raise PatramUnavailable('Put the Patram API address and key in patram.env first.')
     return ApiReader(url, os.environ.get('PATRAM_API_KEY', ''), os.environ.get('PATRAM_MODEL', 'auto'))

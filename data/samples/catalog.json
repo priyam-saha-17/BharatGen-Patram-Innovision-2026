@@ -1,8 +1,8 @@
 [
   {
     "filename": "digital_type1_00001.pdf",
-    "description": "AgamiAI dataset: Trade Links India, layout 1",
-    "source": "AgamiAI, Indian Bank Statement Synthetic Dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
+    "description": "Agami AI Indian Bank Statements: Trade Links India, layout 1",
+    "source": "Agami AI Indian Bank Statements dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
     "sha256": "21ebade76538ab5f7a99c90470c24fda0571867aecac5030858de310f20cdc81",
     "bytes": 149533,
     "request": {
@@ -14,8 +14,8 @@
   },
   {
     "filename": "digital_type1_00002.pdf",
-    "description": "AgamiAI dataset: Cybercraft Systems, layout 1",
-    "source": "AgamiAI, Indian Bank Statement Synthetic Dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
+    "description": "Agami AI Indian Bank Statements: Cybercraft Systems, layout 1",
+    "source": "Agami AI Indian Bank Statements dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
     "sha256": "f5598e6881afa970447dfd1425e719935acfbc3ff3aba5da6e597fd963533080",
     "bytes": 149606,
     "request": {
@@ -27,8 +27,8 @@
   },
   {
     "filename": "digital_type1_00003.pdf",
-    "description": "AgamiAI dataset: Healthplus Pharma Ltd, layout 1",
-    "source": "AgamiAI, Indian Bank Statement Synthetic Dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
+    "description": "Agami AI Indian Bank Statements: Healthplus Pharma Ltd, layout 1",
+    "source": "Agami AI Indian Bank Statements dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
     "sha256": "c870713b3474c2e9022dd31671b169c5da5da21d529ba1d6d3d48d877e8ea562",
     "bytes": 147211,
     "request": {
@@ -40,8 +40,8 @@
   },
   {
     "filename": "digital_type2_00001.pdf",
-    "description": "AgamiAI dataset: Investment Services India, layout 2",
-    "source": "AgamiAI, Indian Bank Statement Synthetic Dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
+    "description": "Agami AI Indian Bank Statements: Investment Services India, layout 2",
+    "source": "Agami AI Indian Bank Statements dataset, Apache 2.0, https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements",
     "sha256": "299952226bf640e2846bb72503fa1bc59a7cae1d2e4c39b1ea7912fad76795dd",
     "bytes": 139851,
     "request": {

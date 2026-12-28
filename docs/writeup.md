@@ -14,6 +14,8 @@ LedgerLens is a web app. An accountant uploads a client's statement with the acc
 2. **Rules prove each row.** A row is accepted only if both reads agree and previous balance + credit - debit = balance. Otherwise it goes to a person, or no value is offered.
 3. **Rules decide about the statement.** CLEAR, RETURN to the client with the reason, or REVIEW by a person. Patram never makes this decision, so a note printed on the page cannot change it.
 
+Two reads, because a model can misread a digit and sound just as sure; the same mistake twice, in two different views, is unlikely. If Patram is unavailable, a backup reads the PDF's own text or, for a scan or photo, uses Tesseract. That is one read, so the outcome is always REVIEW.
+
 ## Results
 
 Each set has 16 synthetic statements: 6 good ones, some of them photocopied, slanted or shadowed, and 10 with a problem, such as another client, a missing page or an altered amount. The expected outcomes were written before Patram read them. "Patram alone" is the same model asked for the decision in one question.
@@ -26,7 +28,7 @@ Each set has 16 synthetic statements: 6 good ones, some of them photocopied, sla
 
 We improved the prompts and rules after sets A and B. They were fixed in commit `d2dacae`, before set C was read. A statement takes about 13 seconds.
 
-We also compared single rows on four pages of the public [AgamiAI statement set](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), each in four conditions (460 rows):
+We also compared single rows on four pages of the public [Agami AI Indian Bank Statements dataset](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), each in four conditions (460 rows):
 
 | Reader | Clean | Photocopied | Worn | Wrong rows among those accepted |
 |---|---|---|---|---|
@@ -36,7 +38,7 @@ We also compared single rows on four pages of the public [AgamiAI statement set]
 
 The percentages are the rows accepted without a person. Patram makes bad scans usable, and the two proofs removed every wrong row on these pages. The fourth condition, a printed instruction to the software, changed no LedgerLens result.
 
-**Worked example.** The first AgamiAI statement has 6 pages and 162 rows. LedgerLens accepted 131 rows, all correct, and sent 31 to a person. In 20 of the 31, the statement's own printed balances do not add up, and these are all the breaks it contains. In the other 11, Patram's two readings differed. The decision is REVIEW, in under a minute on the live demo.
+**Worked example.** Statement 00001 (layout 1) of the Agami AI Indian Bank Statements dataset has 6 pages and 162 rows. LedgerLens accepted 131 rows, all correct, and sent 31 to a person. In 20 of the 31, the statement's own printed balances do not add up, and these are all the breaks it contains. In the other 11, Patram's two readings differed. The decision is REVIEW, in under a minute on the live demo.
 
 ## After the decision
 

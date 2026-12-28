@@ -174,7 +174,7 @@ def intake_request(holder,account_number,period_start,period_end):
     return {'holder':holder,'account_number':account_number.strip(),'period_start':period_start,'period_end':period_end}
 
 def intake_decision(d,request):
-    if not request or not d['pages'] or 'patram_reading' not in d['pages'][0]:return None
+    if not request or not d['pages'] or not (d.get('backup_reader') or 'patram_reading' in d['pages'][0]):return None
     # The typed name fills in for an unread one elsewhere; here only what is printed on the page counts.
     return {**screen({**d,'account':{**d['account'],'holder':d['account'].get('printed_holder')}},request),'request':request}
 

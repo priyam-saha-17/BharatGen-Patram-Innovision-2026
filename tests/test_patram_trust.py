@@ -180,3 +180,19 @@ def test_photo_becomes_an_a4_wide_page():
     Image.new('RGB', (4000, 3000), 'white').save(photo, 'JPEG')
     with pdfplumber.open(io.BytesIO(photo_as_pdf(photo.getvalue()))) as pdf:
         assert len(pdf.pages) == 1 and abs(pdf.pages[0].width - 595) < 2
+
+
+def test_backup_reader_never_clears_a_statement(monkeypatch):
+    """Patram unavailable: the backup reads the file once, and even a perfect result goes to a person."""
+    from ledgerlens import extraction, patram_reader
+    from ledgerlens.intake import screen
+    def down(): raise patram_reader.PatramUnavailable('test')
+    monkeypatch.setattr(patram_reader, 'get_reader', down)
+    monkeypatch.setenv('LEDGERLENS_READER', 'patram')
+    result = extraction.extract_pdf('data/samples/digital_type1_00001.pdf', {'currency': 'INR'})
+    assert result['backup_reader'] and len(result['transactions']) == 162
+    decision = screen(result, {'holder': 'TRADE LINKS INDIA', 'account_number': '78439336112', 'period_start': '2024-01-01', 'period_end': '2024-03-31'})
+    assert decision['outcome'] == 'REVIEW'
+    assert 'backup reader' in decision['reasons'][0] and decision['reasons'][1] == '20 balances did not add up.'
+    result['reconciliation']['row_errors'] = []
+    assert screen(result, {'holder': 'ANOTHER CLIENT', 'account_number': '1', 'period_start': '2023-01-01', 'period_end': '2023-03-31'})['outcome'] == 'REVIEW'

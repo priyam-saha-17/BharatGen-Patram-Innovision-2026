@@ -4,7 +4,7 @@
   python -m scripts.patram_eval tesseract no key: today's LedgerLens OCR on the same pages
   python -m scripts.patram_eval score     no key: prints every table from the saved readings, writes report.html
 
-Labels: text layer of the synthetic AgamiAI statements (Apache-2.0). Patram only ever sees pictures.
+Labels: text layer of the synthetic Agami AI Indian Bank Statements (Apache-2.0). Patram only ever sees pictures.
 """
 import argparse
 import base64

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" font-family="Carlito, Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="LedgerLens architecture">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f7a5b"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b8872b"/></marker>
+<style>.t{font-weight:700;font-size:20px;fill:#17332f}.s{font-size:16.5px;fill:#4d635c}.w{fill:#fff}.v{fill:#dcebe3}.c{text-anchor:middle}.l{fill:none;stroke:#2f7a5b;stroke-width:2.5;marker-end:url(#a)}.k{font-size:15px;font-weight:700;fill:#2f7a5b}</style>
+</defs>
+<rect width="1280" height="540" fill="#fff"/>
+<g id="input"><rect x="12" y="135" width="160" height="130" rx="8" fill="#fff" stroke="#bfd3c8" stroke-width="2"/>
+<text class="t c" x="92" y="172">Statement</text><text class="s c" x="92" y="198">PDF, scan or photo.</text><text class="s c" x="92" y="219">Each page becomes</text><text class="s c" x="92" y="240">a picture.</text></g>
+<path class="l" d="M172 200H216"/>
+<g id="patram"><rect x="220" y="24" width="270" height="352" rx="12" fill="#eaf3ee" stroke="#2f7a5b" stroke-width="2"/>
+<text class="t c" x="355" y="56">Patram 1.5 reads twice</text>
+<rect x="238" y="72" width="234" height="84" rx="8" fill="#2f7a5b"/><text class="t w c" x="355" y="107">Read 1</text><text class="s v c" x="355" y="133">Whole page, all columns</text>
+<rect x="238" y="168" width="234" height="98" rx="8" fill="#2f7a5b"/><text class="t w c" x="355" y="200">Read 2</text><text class="s v c" x="355" y="225">Two enlarged halves,</text><text class="s v c" x="355" y="246">columns in another order</text>
+<rect x="238" y="278" width="234" height="82" rx="8" fill="#fff" stroke="#2f7a5b" stroke-width="1.5"/><text class="t c" x="355" y="310">One more question</text><text class="s c" x="355" y="336">Is each row debit or credit?</text></g>
+<path class="l" d="M490 200H536"/>
+<g id="proof"><rect x="540" y="95" width="226" height="210" rx="8" fill="#fff" stroke="#2f7a5b" stroke-width="2.5"/>
+<text class="t c" x="653" y="129">Proof of each row</text>
+<text class="s c" x="653" y="162">1. Both reads give the same</text><text class="s c" x="653" y="183">date, amount and balance</text>
+<text class="s c" x="653" y="220">2. Previous balance + credit</text><text class="s c" x="653" y="241">− debit = printed balance</text><text class="k c" x="653" y="282">Both must pass</text></g>
+<path class="l" d="M766 160L816 128"/><path class="l" d="M766 240L816 272"/>
+<text class="k c" x="783" y="130">no</text><text class="k c" x="781" y="280">yes</text>
+<g id="person"><rect x="820" y="90" width="162" height="70" rx="8" fill="#fdf6e4" stroke="#b8872b" stroke-width="2"/><text class="t c" x="901" y="131">Row for a person</text></g>
+<g id="proved"><rect x="820" y="240" width="162" height="70" rx="8" fill="#eaf3ee" stroke="#2f7a5b" stroke-width="2"/><text class="t c" x="901" y="281">Proved row</text></g>
+<path class="l" d="M982 125L1030 160"/><path class="l" d="M982 275L1030 240"/>
+<g id="rules"><rect x="1034" y="60" width="234" height="282" rx="8" fill="#17332f"/><text class="t w c" x="1151" y="96">Fixed rules decide</text>
+<text class="s v c" x="1151" y="134">Right client?</text><text class="s v c" x="1151" y="168">Right account?</text><text class="s v c" x="1151" y="202">Dates covered?</text><text class="s v c" x="1151" y="236">Every row proved?</text><text class="s v c" x="1151" y="270">Closing balance reached?</text><text class="s v c" x="1151" y="312" font-weight="700">Patram does not decide</text></g>
+<path class="l" d="M1151 342V400"/>
+<g id="outcome"><rect x="1034" y="404" width="234" height="38" rx="6" fill="#eaf3ee" stroke="#2f7a5b" stroke-width="1.5"/><text class="c t" x="1151" y="430" style="font-size:18px;fill:#2f7a5b">Clear: use it</text>
+<rect x="1034" y="448" width="234" height="38" rx="6" fill="#fdeeea" stroke="#b8553a" stroke-width="1.5"/><text class="c t" x="1151" y="474" style="font-size:18px;fill:#b8553a">Return: ask the client again</text>
+<rect x="1034" y="492" width="234" height="38" rx="6" fill="#fdf6e4" stroke="#b8872b" stroke-width="1.5"/><text class="c t" x="1151" y="518" style="font-size:18px;fill:#8f6818">Review: a person checks</text></g>
+<path class="l" d="M901 310V400"/>
+<g id="ml"><rect x="540" y="404" width="442" height="126" rx="8" fill="#fff" stroke="#6f8f9f" stroke-width="2"/><text class="t c" x="761" y="435">ML layer: two XGBoost models</text>
+<text class="s c" x="761" y="462">Category: one of eight, such as salary or expenses</text><text class="s c" x="761" y="485">Laundering risk: a score for each transaction</text><text class="s c" x="761" y="514" font-weight="700">Suggestions only. They never change the decision.</text></g>
+<path d="M355 376V400" fill="none" stroke="#b8872b" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#b)"/>
+<g id="backup"><rect x="12" y="404" width="478" height="126" rx="8" fill="#fffdf7" stroke="#b8872b" stroke-width="2" stroke-dasharray="7 5"/><text class="t c" x="251" y="435">Backup, if Patram is unavailable</text>
+<text class="s c" x="251" y="462">Digital PDF: read the text stored in the file</text><text class="s c" x="251" y="485">Scan or photo: read the picture with Tesseract</text><text class="s c" x="251" y="514" font-weight="700">One read only, so it always ends in Review.</text></g>
+</svg>

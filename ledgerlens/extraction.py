@@ -143,17 +143,21 @@ def extract_patram(path,options=None,reader=None):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Lock
     from ledgerlens.ocr import _image
-    from ledgerlens.patram_reader import get_reader
+    from ledgerlens.patram_reader import PatramUnavailable,get_reader
     from ledgerlens.trust import decide,header
     from PIL import Image
     path=Path(path);options=options or {};digest=hashlib.sha256(path.read_bytes()).hexdigest();reader=reader or get_reader()
     result={'id':digest,'filename':path.name,'account':{},'pages':[],'transactions':[],'warnings':[]}
     with pdfplumber.open(path) as pdf:count=len(pdf.pages)
     drawing=Lock() # PDFium draws one page at a time
+    failed=[]
     def read(number):
+        if failed:return None # one page could not be read, so do not keep the others waiting
         with drawing:image=Image.fromarray(_image(path,number,200/72))
-        return reader.read_page(image,number==1)
+        try:return reader.read_page(image,number==1)
+        except PatramUnavailable as e:failed.append(e)
     with ThreadPoolExecutor(int(os.environ.get('LEDGERLENS_PAGES_AT_ONCE','3'))) as pool:readings=list(pool.map(read,range(1,count+1)))
+    if failed:raise failed[0]
     previous=None
     for number,reading in enumerate(readings,1):
         if number==1:
@@ -178,7 +182,13 @@ def extract_patram(path,options=None,reader=None):
     return reconcile(result)
 
 def extract_pdf(path,options=None,reader=None):
-    if (reader or os.environ.get('LEDGERLENS_READER','tesseract'))=='patram':return extract_patram(path,options)
+    if (reader or os.environ.get('LEDGERLENS_READER','tesseract'))=='patram':
+        from ledgerlens.patram_reader import PatramUnavailable
+        try:return extract_patram(path,options)
+        except PatramUnavailable as e:
+            # Backup: the PDF's own text or, for a scan or photo, Tesseract. ledgerlens.intake never clears such a statement.
+            print(f'Patram is unavailable, using the backup reader: {e}',flush=True)
+            return {**extract_pdf(path,options,'backup'),'backup_reader':True}
     path=Path(path);options=options or {};digest=hashlib.sha256(path.read_bytes()).hexdigest()
     result={'id':digest,'filename':path.name,'account':{},'pages':[],'transactions':[],'warnings':[]}
     with pdfplumber.open(path) as pdf:
@@ -197,6 +207,7 @@ def extract_pdf(path,options=None,reader=None):
                     status.update(status='unreadable',errors=[f'Local OCR failed: {type(e).__name__}: {e}'])
             if number==1:
                 result['account']=_account(text,tables,options,result['warnings'])
+                result['account']['printed_holder']=_metadata(tables,options.get('column_map')).get('holder')
                 if evidence is not None:result['account']['bank_name']=options.get('bank_name')
             matched=False
             for table in tables:

@@ -2,7 +2,7 @@
 
 CLEAR   right client, right account, right months, every row proved, and the rows end at the closing balance
 RETURN  the client sent something that cannot be used: wrong paper, wrong account, wrong months, or the end is missing
-REVIEW  a person must look, because a row or a detail could not be proved
+REVIEW  a person must look, because a row or a detail could not be proved, or Patram was unavailable
 """
 from difflib import SequenceMatcher
 
@@ -11,7 +11,20 @@ def _close(a, b):
     return SequenceMatcher(None, a, b).ratio()
 
 
+BACKUP = 'Patram was not available, so a backup reader read this statement once. Compare it with the original.'
+
+
 def screen(result, request):
+    """The decision and its reasons. A statement that the backup reader read is always for a person."""
+    if not result.get('backup_reader'):
+        return _screen(result, request)
+    breaks = len(result['reconciliation']['row_errors'])
+    reasons = [f'{breaks} balance{"" if breaks == 1 else "s"} did not add up.'] if breaks else []
+    found = _screen(result, request)
+    return {'outcome': 'REVIEW', 'reasons': [BACKUP] + reasons + (found['reasons'] if found['outcome'] != 'CLEAR' else [])}
+
+
+def _screen(result, request):
     """result: extract_patram(...) output. request: holder, account_number, period_start, period_end (ISO dates)."""
     account, pages, rows = result['account'], result['pages'], result['transactions']
     plain = lambda v: ''.join(c for c in str(v or '').upper() if c.isalnum())

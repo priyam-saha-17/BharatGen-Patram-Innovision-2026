@@ -14,24 +14,21 @@ Accountants' offices collect bank statements from clients every month. Someone h
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Statement<br>PDF, scan or photo] --> B[Patram 1.5<br>whole page]
-  A --> C[Patram 1.5<br>two enlarged halves]
-  B --> D{Same row twice?<br>Balance adds up?}
-  C --> D
-  D -->|yes| E[Proved rows]
-  D -->|no| F[Rows for a person]
-  E --> G[Fixed rules]
-  F --> G
-  G --> H[Clear / Return / Review]
-  E --> I[XGBoost: category<br>and laundering risk]
-```
+![Architecture: Patram 1.5 reads twice, each row is proved, fixed rules decide](docs/screenshots/architecture.png)
 
-1. **Patram reads each page twice**, the second time enlarged and with the columns in another order.
-2. **Every row must prove itself.** Both reads must agree, and the previous balance plus the row's amount must give its balance.
-3. **Fixed rules decide**, not the model, so text printed on a page cannot change the outcome.
-4. **Two XGBoost models** then suggest a category and a laundering risk for each proved transaction. [How we trained them and how good they are](docs/ml-models.md).
+1. **Patram reads each page twice.** First the whole page, then two enlarged halves with the columns in another order. A model can misread a digit and sound just as sure, but it is unlikely to make the same mistake in both. Clinical research compares two entries of the same data for [the same reason](https://pmc.ncbi.nlm.nih.gov/articles/PMC3320865/); applying it to Patram is our own design.
+2. **Every row must be proved.** Both reads must give the same date, amount and balance, and previous balance + credit − debit must equal the printed balance. Any other row goes to a person.
+3. **Fixed rules decide**, not the model, so text printed on a page cannot change the outcome:
+
+| Outcome | When |
+|---|---|
+| **Return** | Not a bank statement; clearly another client or account; the dates asked for are not covered; or every row adds up but the closing balance is not reached, so the end is missing |
+| **Review** | A row is not proved; a detail cannot be read; the name or account number is almost the same, so perhaps a misread; or the backup reader was used |
+| **Clear** | None of the above |
+
+4. **Two XGBoost models** look at the proved rows only, and never change the decision. One suggests a category: salary, business receipts, common expenses, internal transfers, loan disbursements, loan instalments, refunds and reversals, or other. The other scores laundering risk. [How we trained them and how good they are](docs/ml-models.md).
+
+**If Patram is unavailable**, the app switches to a backup by itself: the text stored in a digital PDF, or Tesseract for a scan or photo. The backup reads only once, so its result is always **Review**, never Clear.
 
 ## Try it
 
@@ -51,8 +48,6 @@ The first sample is worth a look: 20 of its 162 printed balances do not add up. 
 | Backend | Python 3.12, FastAPI, SQLite or PostgreSQL |
 | Dashboard | React 19, Vite 6 |
 | Hosting | Docker on Render |
-
-If Patram is not set up, the app falls back to pdfplumber and Tesseract.
 
 ## Run it
 
@@ -74,6 +69,6 @@ To host it, use [Render's deploy page](https://render.com/deploy?repo=https://gi
 
 ## Data
 
-- **Sample bank statements:** AgamiAI Inc., [Indian Bank Statement Synthetic Dataset](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), Hugging Face, 2025, Apache 2.0. The files `data/samples/digital_*` come from it. The customers and banks are invented.
+- **Sample bank statements:** [Agami AI Indian Bank Statements dataset](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), AgamiAI Inc., Hugging Face, 2025, Apache 2.0. The files `data/samples/digital_*` come from it. The customers and banks are invented.
 - **Test cases:** the statements in [`data/track1`](data/track1) and `data/samples/track1_*` are drawn by our own script, so that we know the right answer for each.
 - **Training data:** [SAML-D](https://www.kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml) and [synthetic-bank-dataset](https://github.com/mbazouz/synthetic-bank-dataset).
