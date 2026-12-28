@@ -85,7 +85,7 @@ def server(monkeypatch):
     monkeypatch.setenv('PATRAM_BASE_URL', f'http://127.0.0.1:{http.server_port}/v1')
     monkeypatch.setenv('PATRAM_API_KEY', 'test-key')
     monkeypatch.setenv('LEDGERLENS_READER', 'patram')
-    monkeypatch.delenv('PATRAM_MODEL', raising=False)
+    monkeypatch.setenv('PATRAM_MODEL', 'auto')
     patram_reader.get_reader.cache_clear()
     yield seen
     patram_reader.get_reader.cache_clear()
