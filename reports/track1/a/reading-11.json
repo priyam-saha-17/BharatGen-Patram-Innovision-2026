@@ -1,0 +1,19 @@
+{
+ "about": {
+  "model": "patram1.5-7B",
+  "served by": "api-fnvaqy8u.bharatgen.com"
+ },
+ "readings": [
+  {
+   "whole": "UNREADABLE | UNREADABLE | UNREADABLE | UNREADABLE | UNREADABLE",
+   "halves": [
+    "UNREADABLE | 3,684.56 | 18/12/2026",
+    "UNREADABLE | UNREADABLE | UNREADABLE"
+   ],
+   "header": "Account holder: NILGIRI TEA DEPOT\nAccount number: 009-441-72\nCurrency: NOT FOUND\nPeriod: November 2026\nOpening balance: NOT FOUND\nClosing balance: NOT FOUND",
+   "seconds": 2.0
+  }
+ ],
+ "patram_alone": "RETURN",
+ "seconds": 3.9
+}
