@@ -1,0 +1,216 @@
+1
+00:00:00,150 --> 00:00:05,341
+This is LedgerLens, by team DeepestMinds, for Track 1, Paperwork on Autopilot.
+
+2
+00:00:05,650 --> 00:00:09,893
+Accountants' offices collect bank statements from clients every month.
+
+3
+00:00:09,893 --> 00:00:11,287
+Is it the right client?
+
+4
+00:00:11,287 --> 00:00:12,379
+Is a page missing?
+
+5
+00:00:12,379 --> 00:00:13,894
+Can we trust the numbers?
+
+6
+00:00:13,894 --> 00:00:16,440
+One misread digit can throw off the books.
+
+7
+00:00:16,750 --> 00:00:18,299
+Here is the architecture.
+
+8
+00:00:18,299 --> 00:00:23,629
+Patram 1.5 reads each page twice: the whole page, then two enlarged halves.
+
+9
+00:00:23,629 --> 00:00:24,249
+Why twice?
+
+10
+00:00:24,249 --> 00:00:31,625
+A model can misread a digit and sound just as sure, but it is unlikely to make the same mistake in two different views.
+
+11
+00:00:31,949 --> 00:00:39,211
+A row is proved only if both readings agree, and the previous balance, plus credit, minus debit, gives the printed balance.
+
+12
+00:00:39,516 --> 00:00:41,092
+Then fixed rules decide.
+
+13
+00:00:41,092 --> 00:00:43,127
+Wrong client, account or dates:
+
+14
+00:00:43,127 --> 00:00:43,587
+Return.
+
+15
+00:00:43,587 --> 00:00:44,966
+Something not proved:
+
+16
+00:00:44,966 --> 00:00:46,279
+Review, by a person.
+
+17
+00:00:46,279 --> 00:00:47,395
+Otherwise, Clear.
+
+18
+00:00:47,716 --> 00:00:55,837
+If Patram is down, a backup reads the PDF's own text, or uses Tesseract for scans and photos, and a person always checks.
+
+19
+00:00:56,149 --> 00:01:01,094
+Let's try a six-page statement from the AgamiAI Indian Bank Statements dataset.
+
+20
+00:01:01,416 --> 00:01:02,915
+We pick it from the samples.
+
+21
+00:01:02,915 --> 00:01:07,947
+That also fills in the client, the account number and the dates that the accountant asked for.
+
+22
+00:01:08,283 --> 00:01:10,190
+Patram now reads all six-pages.
+
+23
+00:01:10,190 --> 00:01:11,789
+We have sped this part up.
+
+24
+00:01:12,116 --> 00:01:13,409
+The answer is Review.
+
+25
+00:01:13,409 --> 00:01:17,905
+131 rows are proved, and 31 need a person.
+
+26
+00:01:17,905 --> 00:01:20,800
+For twenty, the printed balances do not add up.
+
+27
+00:01:20,800 --> 00:01:23,140
+For eleven, the two readings differed.
+
+28
+00:01:23,450 --> 00:01:24,137
+Here is one.
+
+29
+00:01:24,137 --> 00:01:28,379
+The balance was ₹29,948.
+
+30
+00:01:28,379 --> 00:01:35,258
+After a payment of ₹1,347, it should be ₹28,601.
+
+31
+00:01:35,258 --> 00:01:38,353
+It says ₹20,386.
+
+32
+00:01:38,683 --> 00:01:40,086
+Now the two ML models.
+
+33
+00:01:40,086 --> 00:01:43,149
+The first puts every proved row into a category.
+
+34
+00:01:43,149 --> 00:01:46,147
+Here are the thirteen rows it marked as salary.
+
+35
+00:01:47,183 --> 00:01:50,464
+The second scores laundering risk, from zero to one.
+
+36
+00:01:50,464 --> 00:01:54,565
+Cash withdrawals score highest here, up to zero point nine three.
+
+37
+00:01:54,565 --> 00:01:58,351
+An alert needs zero point nine seven, so nothing is flagged.
+
+38
+00:01:58,683 --> 00:01:59,720
+How good are they?
+
+39
+00:01:59,720 --> 00:02:03,982
+The category model scored one hundred percent, but only on synthetic data.
+
+40
+00:02:03,982 --> 00:02:10,146
+The risk model's alerts were all right in testing, but it found only about eight percent of the laundering.
+
+41
+00:02:10,146 --> 00:02:12,969
+So both are hints, and never change the decision.
+
+42
+00:02:13,283 --> 00:02:17,070
+Incidents lists what needs a look, and How it works explains the rules.
+
+43
+00:02:18,783 --> 00:02:20,894
+A photocopied statement comes back Clear.
+
+44
+00:02:21,816 --> 00:02:25,299
+An electricity bill, sent by mistake, goes back to the client.
+
+45
+00:02:25,616 --> 00:02:26,709
+We ran two tests.
+
+46
+00:02:26,709 --> 00:02:34,168
+First, reading: on 460 rows with known answers, one in five rows from a single reading was wrong.
+
+47
+00:02:34,168 --> 00:02:37,191
+With our checks, none of the accepted rows was.
+
+48
+00:02:37,516 --> 00:02:38,710
+Second, the decision.
+
+49
+00:02:38,710 --> 00:02:44,397
+We made sixteen statements, six good and ten with a problem, and wrote down the right answers first.
+
+50
+00:02:44,716 --> 00:02:46,802
+LedgerLens got all sixteen right.
+
+51
+00:02:46,802 --> 00:02:52,139
+When we simply asked Patram to decide, it got six, and let four bad statements through.
+
+52
+00:02:52,139 --> 00:02:54,224
+So Patram should not decide alone.
+
+53
+00:02:54,550 --> 00:02:56,476
+The demo and the code are linked here.
+
+54
+00:02:56,476 --> 00:02:56,983
+Thank you.
+
