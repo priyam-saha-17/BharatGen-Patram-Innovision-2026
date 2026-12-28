@@ -4,6 +4,7 @@ Legacy *_paise field names remain API-compatible. Never infer direction from bal
 from __future__ import annotations
 import hashlib
 import json
+import os
 import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -137,7 +138,40 @@ def _row_transaction(row,columns,account):
     return {'date':date_iso(match[0],account.get('date_order','DMY')),'timestamp_raw':clean(cell('date')),'description':description,'debit_paise':debit,'credit_paise':credit,'balance_paise':balance,
         'debit_minor':debit,'credit_minor':credit,'balance_minor':balance,'currency':currency,'reference':clean(cell('reference'))}
 
-def extract_pdf(path,options=None):
+def extract_patram(path,options=None,reader=None):
+    """Patram 1.5 reads every page as a picture. Only rows with both proofs become transactions."""
+    from ledgerlens.ocr import _image
+    from ledgerlens.patram_reader import get_reader
+    from ledgerlens.trust import decide,header
+    from PIL import Image
+    path=Path(path);options=options or {};digest=hashlib.sha256(path.read_bytes()).hexdigest();reader=reader or get_reader()
+    result={'id':digest,'filename':path.name,'account':{},'pages':[],'transactions':[],'warnings':[]}
+    with pdfplumber.open(path) as pdf:count=len(pdf.pages)
+    previous=None
+    for number in range(1,count+1):
+        image=Image.fromarray(_image(path,number,200/72))
+        reading=reader.read_page(image,number==1)
+        if number==1:
+            details=header(reading);currency=details.get('currency','')
+            result['account']=_account(currency,[{'cells':[[k,v] for k,v in details.items()]}],options,result['warnings'])
+            result['account']['bank_name']=options.get('bank_name')
+        rows,previous=decide(reading,previous,result['account']['currency'])
+        status={'page':number,'status':'processed','method':'patram_1_5','rows':0,'errors':[],'patram_reading':reading}
+        for rowno,row in enumerate(rows,1):
+            if row['status']!='accept':
+                status['errors'].append({'row':rowno,'error':f"{row['status']}: {row['reason']}",'raw_cells':[row['raw']]});continue
+            tx=row['transaction']
+            tx.update(id=hashlib.sha256(f'{digest}:{number}:{rowno}'.encode()).hexdigest()[:24],statement_id=digest,page=number,row=rowno,bbox=None,raw_cells=[row['raw']],extraction_method='patram_1_5')
+            result['transactions'].append(tx);status['rows']+=1
+        if not rows:status.update(status='unsupported',errors=['Patram returned no transaction rows; page requires review.'])
+        elif status['errors']:status['status']='partial'
+        result['pages'].append(status)
+    for key in ('holder','account_number','currency','period_start','period_end','opening_balance_paise','closing_balance_paise'):
+        if result['account'].get(key) is None:result['warnings'].append(f'Missing account metadata: {key}')
+    return reconcile(result)
+
+def extract_pdf(path,options=None,reader=None):
+    if (reader or os.environ.get('LEDGERLENS_READER','tesseract'))=='patram':return extract_patram(path,options)
     path=Path(path);options=options or {};digest=hashlib.sha256(path.read_bytes()).hexdigest()
     result={'id':digest,'filename':path.name,'account':{},'pages':[],'transactions':[],'warnings':[]}
     with pdfplumber.open(path) as pdf:

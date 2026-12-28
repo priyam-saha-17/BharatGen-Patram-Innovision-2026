@@ -12,9 +12,9 @@ def engine():
     from rapidocr_onnxruntime import RapidOCR
     return RapidOCR(intra_op_num_threads=2,inter_op_num_threads=2)
 
-def _image(path,page_number):
+def _image(path,page_number,scale=3.5):
     with pypdfium2.PdfDocument(str(path)) as pdf:
-        page=pdf[page_number-1];bitmap=page.render(scale=3.5)
+        page=pdf[page_number-1];bitmap=page.render(scale=scale)
         return np.asarray(bitmap.to_pil().convert('RGB'))
 
 def _words(image,languages):

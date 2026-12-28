@@ -1,0 +1,7 @@
+pdfplumber==0.11.9
+pypdfium2==5.13.0
+numpy>=2,<3
+pillow
+Babel==2.18.0
+certifi
+fpdf2

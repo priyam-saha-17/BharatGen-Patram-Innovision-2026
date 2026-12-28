@@ -43,6 +43,24 @@ The extraction flow, exact technology stack, review rules and ML models.
 
 ![Rules and machine learning explanation](docs/screenshots/how-it-works.png)
 
+## Read statements with Patram 1.5
+
+LedgerLens can read every page as a picture with BharatGen's Patram 1.5 instead of Tesseract. This is the entry for the Patram Innovision Hackathon, Track 1: checking the bank statements that clients send to an accountant's office. It runs in LedgerLens through Patram's API, so there is no Playground workflow file.
+
+1. Copy `patram.env.example` to `patram.env` and fill in the API address and key.
+2. `./track1.sh check` reads one test statement.
+3. `./track1.sh run` reads all 16 and prints the results table. `./track1.sh score` prints it again from the saved readings, without a key.
+
+Patram reads each page twice: the whole page, then two enlarged halves with the columns in another order. A row is accepted only if both reads agree and the previous balance plus the row's amount gives its balance. The statement then gets one of three outcomes:
+
+| Outcome | Meaning |
+|---|---|
+| CLEAR | Right client, account and months; every row proved; the rows reach the closing balance |
+| RETURN | Wrong paper, client, account or months, or the end is missing |
+| REVIEW | Something could not be proved, so a person looks |
+
+The test statements and expected outcomes are in [`data/track1`](data/track1); all names and numbers are invented. With `LEDGERLENS_READER=patram` in `patram.env`, dashboard uploads are read by Patram too. The description of a row is read once and is not double-checked. `python -m scripts.patram_eval` compares the readings row by row with Tesseract.
+
 ## Run locally
 
 Requires **Python 3.12**, **Node.js 22**, **Git** and **Tesseract OCR**. These commands are for macOS or Linux.

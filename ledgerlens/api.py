@@ -20,6 +20,9 @@ from ledgerlens.classification import CATEGORIES,classify
 from ledgerlens.analysis import monthly_analysis,risk_signals
 from ledgerlens.aml import score as score_aml
 from ledgerlens.currency import resolve_currency
+from ledgerlens.patram_reader import load_settings
+
+load_settings()
 
 app=FastAPI(title='LedgerLens Level 1',version='0.1.0')
 upload_processing=asyncio.Semaphore(1)

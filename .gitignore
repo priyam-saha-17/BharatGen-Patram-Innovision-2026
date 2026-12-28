@@ -1,4 +1,5 @@
 .venv/
+.venv-track1/
 .DS_Store
 .runtime/
 __pycache__/
@@ -19,3 +20,6 @@ web/dist/
 .env.*
 !.env.example
 !.env.deploy.example
+
+# Patram API address and key
+patram.env
