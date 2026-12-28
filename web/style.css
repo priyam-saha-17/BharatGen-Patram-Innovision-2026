@@ -19,3 +19,5 @@ main{margin-left:210px;width:calc(100% - 210px)}.content{max-width:1440px;paddin
 .request{border:1px solid #d7e2d2;border-radius:8px;padding:6px 16px;margin:20px 0}.request legend{font-size:12px;padding:0 6px;color:#57704e}.request p{margin:0;font-size:11px}.request>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal .request label{margin:12px 0}.request input{display:block;width:100%;padding:10px;border:1px solid #d7e2d2;border-radius:5px;margin-top:6px}
 .modal form>label input{display:block;width:100%;padding:11px;border:1px solid #d7e2d2;border-radius:5px;margin-top:8px;background:#fff;color:#57704e}
 .modal .try label{margin:18px 0}
+
+.transactions th,.transactions td{padding-left:13px;padding-right:13px}.transactions th:first-child,.transactions td:first-child{padding-left:20px}

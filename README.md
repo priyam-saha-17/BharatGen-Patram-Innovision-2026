@@ -4,7 +4,7 @@ Upload a bank statement and find out whether an accountant can use it. **BharatG
 
 **[Live demo](https://ledgerlens-patram.onrender.com/)** · [Write-up](docs/writeup.md) · [Prediction models](docs/ml-models.md)
 
-Patram Innovision Hackathon 2026, Track 1: Paperwork on autopilot. Team **DeepestMinds**: Ayan Sadhukhan, Neel Raval, Priyam Saha.
+Patram Innovision Hackathon 2026, Track 1: Paperwork on autopilot. Team **DeepestMinds**: Priyam Saha, Ayan Sadhukhan, Neel Raval.
 
 ![A statement whose own balances do not add up goes to a person](docs/screenshots/intake-review.png)
 
