@@ -212,7 +212,7 @@ def score(out):
         summary[group] = {name: dict(zip(('rows', 'accepted', 'wrong'), map(int, c))) for name, c in lines}
     statuses = Counter(r['status'] for rows in judged.values() for r in rows)
     printed = sum(len(label(k)) for k in judged)
-    seen = sum((Counter(r['values'] for r in rows if r['values']) & Counter(label(k))).values() for k, rows in judged.items())
+    seen = sum(sum((Counter(r['values'] for r in rows if r['values']) & Counter(label(k))).values()) for k, rows in judged.items())
     print(f'\nStatuses: {dict(statuses)}. Printed rows that Patram did not return correctly in read one: {printed - seen} of {printed}.')
     wrong = []
     for k, rows in judged.items():

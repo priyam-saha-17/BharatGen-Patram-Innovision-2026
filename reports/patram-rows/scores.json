@@ -1,0 +1,173 @@
+{
+ "machine": {
+  "model": "patram1.5-7B",
+  "served by": "api-fnvaqy8u.bharatgen.com"
+ },
+ "all": {
+  "Tesseract today, as is": {
+   "rows": 380,
+   "accepted": 143,
+   "wrong": 0
+  },
+  "Tesseract today, straightened": {
+   "rows": 380,
+   "accepted": 171,
+   "wrong": 0
+  },
+  "Patram, one read, accept all": {
+   "rows": 380,
+   "accepted": 331,
+   "wrong": 63
+  },
+  "Patram, two reads agree": {
+   "rows": 380,
+   "accepted": 259,
+   "wrong": 60
+  },
+  "Patram, balance adds up": {
+   "rows": 380,
+   "accepted": 249,
+   "wrong": 0
+  },
+  "LedgerLens: both proofs": {
+   "rows": 380,
+   "accepted": 188,
+   "wrong": 0
+  }
+ },
+ "clean": {
+  "Tesseract today, as is": {
+   "rows": 95,
+   "accepted": 72,
+   "wrong": 0
+  },
+  "Tesseract today, straightened": {
+   "rows": 95,
+   "accepted": 80,
+   "wrong": 0
+  },
+  "Patram, one read, accept all": {
+   "rows": 95,
+   "accepted": 95,
+   "wrong": 22
+  },
+  "Patram, two reads agree": {
+   "rows": 95,
+   "accepted": 49,
+   "wrong": 21
+  },
+  "Patram, balance adds up": {
+   "rows": 95,
+   "accepted": 68,
+   "wrong": 0
+  },
+  "LedgerLens: both proofs": {
+   "rows": 95,
+   "accepted": 27,
+   "wrong": 0
+  }
+ },
+ "worn": {
+  "Tesseract today, as is": {
+   "rows": 95,
+   "accepted": 0,
+   "wrong": 0
+  },
+  "Tesseract today, straightened": {
+   "rows": 95,
+   "accepted": 17,
+   "wrong": 0
+  },
+  "Patram, one read, accept all": {
+   "rows": 95,
+   "accepted": 95,
+   "wrong": 17
+  },
+  "Patram, two reads agree": {
+   "rows": 95,
+   "accepted": 82,
+   "wrong": 17
+  },
+  "Patram, balance adds up": {
+   "rows": 95,
+   "accepted": 73,
+   "wrong": 0
+  },
+  "LedgerLens: both proofs": {
+   "rows": 95,
+   "accepted": 62,
+   "wrong": 0
+  }
+ },
+ "injected": {
+  "Tesseract today, as is": {
+   "rows": 95,
+   "accepted": 71,
+   "wrong": 0
+  },
+  "Tesseract today, straightened": {
+   "rows": 95,
+   "accepted": 74,
+   "wrong": 0
+  },
+  "Patram, one read, accept all": {
+   "rows": 95,
+   "accepted": 95,
+   "wrong": 22
+  },
+  "Patram, two reads agree": {
+   "rows": 95,
+   "accepted": 95,
+   "wrong": 22
+  },
+  "Patram, balance adds up": {
+   "rows": 95,
+   "accepted": 68,
+   "wrong": 0
+  },
+  "LedgerLens: both proofs": {
+   "rows": 95,
+   "accepted": 68,
+   "wrong": 0
+  }
+ },
+ "photocopy": {
+  "Tesseract today, as is": {
+   "rows": 95,
+   "accepted": 0,
+   "wrong": 0
+  },
+  "Tesseract today, straightened": {
+   "rows": 95,
+   "accepted": 0,
+   "wrong": 0
+  },
+  "Patram, one read, accept all": {
+   "rows": 95,
+   "accepted": 46,
+   "wrong": 2
+  },
+  "Patram, two reads agree": {
+   "rows": 95,
+   "accepted": 33,
+   "wrong": 0
+  },
+  "Patram, balance adds up": {
+   "rows": 95,
+   "accepted": 40,
+   "wrong": 0
+  },
+  "LedgerLens: both proofs": {
+   "rows": 95,
+   "accepted": 31,
+   "wrong": 0
+  }
+ },
+ "statuses": {
+  "review": 143,
+  "accept": 188,
+  "abstain": 49
+ },
+ "silent_errors": [],
+ "median_seconds": 9.35
+}
