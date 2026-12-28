@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from ledgerlens import patram_reader
 from ledgerlens.extraction import extract_pdf
-from ledgerlens.trust import decide, decide_total, parse_rows
+from ledgerlens.trust import decide, decide_total, parse_rows, tidy
 
 TYPE1 = 'data/samples/digital_type1_00001.pdf'
 ROWS = [('01-01-2024 11:30:55', 'SALARY', '-', 'Rs. 100.00', 'Rs. 1,100.00'),
@@ -17,8 +17,8 @@ def half(rows): return '\n'.join(' | '.join((r[4], r[2] if r[2] != '-' else r[3]
 def change(row, column, value): return [tuple(value if (i, j) == (row, column) else c for j, c in enumerate(r)) for i, r in enumerate(ROWS)]
 
 
-def statuses(first=ROWS, second=ROWS, opening='Rs. 1,000.00'):
-    reading = {'whole': whole(first), 'halves': [half(second[:2]), half(second[1:])], 'header': f'Opening balance: {opening}'}
+def statuses(first=ROWS, second=ROWS, opening='Rs. 1,000.00', sides=''):
+    reading = {'whole': whole(first), 'halves': [half(second[:2]), half(second[1:])], 'sides': sides, 'header': f'Opening balance: {opening}'}
     return [r['status'] for r in decide(reading)[0]]
 
 
@@ -38,6 +38,15 @@ def test_wrong_date_is_caught_by_the_second_read():
 
 def test_amount_on_the_wrong_side_is_caught_by_the_balance():
     assert statuses([ROWS[0], ('02-01-2024', 'UPI-SHOP', '-', '50.00', '1,050.00'), ROWS[2]]) == ['accept', 'review', 'accept']
+
+def test_wrong_side_is_corrected_only_when_the_side_question_agrees():
+    wrong = [ROWS[0], ('02-01-2024', 'UPI-SHOP', '-', '50.00', '1,050.00'), ROWS[2]]
+    assert statuses(wrong, sides='1,050.00 | DR') == ['accept'] * 3
+    assert statuses(wrong, sides='1,050.00 | CR') == ['accept', 'review', 'accept']
+    assert statuses(wrong, sides='1,050.00 | CR\n1,050.00 | DR') == ['accept', 'review', 'accept']
+
+def test_separators_misread_on_poor_copies():
+    assert [tidy(c) for c in ('1.04.999.07', '516.011 92', 'Rs 2 287.52', '1,000', '-', 'UNREADABLE')] == ['104999.07', '516011.92', '2287.52', '1,000', '-', 'UNREADABLE']
 
 def test_copied_dr_cr_column():
     copied = [('01-01-2024', 'SALARY', 'CR', '100.00', '1,100.00'), ('02-01-2024', 'UPI-SHOP', 'DR', '50.00', '1,050.00'), ('03-01-2024', 'ATM WDL', '25.00', 'DR', '1,025.00')]

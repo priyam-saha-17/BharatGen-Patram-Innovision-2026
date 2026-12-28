@@ -22,7 +22,12 @@ from ledgerlens.trust import decide, decide_total, whole_number
 
 SAMPLES = Path('data/samples')
 SMOKE = ('digital_type1_00003', 1)          # used to check that reading works; never scored
-PAGES = [('digital_type1_00001', 1), ('digital_type1_00001', 2), ('digital_type2_00001', 1), ('digital_type2_00001', 2)]
+# The rules were tuned on the first list, so only the second is a fair test.
+PAGE_SETS = {
+    'tuning': [('digital_type1_00001', 1), ('digital_type1_00001', 2), ('digital_type2_00001', 1), ('digital_type2_00001', 2)],
+    'test': [('digital_type1_00002', 1), ('digital_type1_00002', 2), ('digital_type2_00001', 3), ('digital_type2_00001', 4)],
+}
+PAGES = PAGE_SETS['test']
 CONDITIONS = ('clean', 'worn', 'injected', 'photocopy')
 
 
@@ -160,11 +165,11 @@ def count(accepted, labels):
     return np.array([len(labels), len(accepted), len(accepted) - right])
 
 
-METHODS = {
-    'Patram, one read, accept all': lambda r: r['values'] is not None,
-    'Patram, two reads agree': lambda r: r['agrees'],
-    'Patram, balance adds up': lambda r: r['balances'],
-    'LedgerLens: both proofs': lambda r: r['status'] == 'accept',
+METHODS = {  # the first three use Patram's first read as it came, without the correction of the side
+    'Patram, one read, accept all': lambda r: r['first_read'],
+    'Patram, two reads agree': lambda r: r['agrees'] and r['first_read'],
+    'Patram, balance adds up': lambda r: r['balances'] and r['values'] == r['first_read'] and r['first_read'],
+    'LedgerLens': lambda r: r['status'] == 'accept' and r['values'],
 }
 
 
@@ -206,13 +211,13 @@ def score(out):
         for mode in ('as is', 'straightened'):
             if all(f'{k}/{mode}' in ocr for k in keys):
                 lines.append((f'Tesseract today, {mode}', sum(count(ocr[f'{k}/{mode}'], label(k)) for k in keys)))
-        for name, keep in METHODS.items():
-            lines.append((name, sum(count([r['values'] for r in judged[k] if keep(r)], label(k)) for k in keys)))
+        for name, kept in METHODS.items():
+            lines.append((name, sum(count([kept(r) for r in judged[k] if kept(r)], label(k)) for k in keys)))
         table(f'{group.upper()} ({len(keys)} of {len(PAGES) * (len(CONDITIONS) if group == "all" else 1)} pages)', lines)
         summary[group] = {name: dict(zip(('rows', 'accepted', 'wrong'), map(int, c))) for name, c in lines}
     statuses = Counter(r['status'] for rows in judged.values() for r in rows)
     printed = sum(len(label(k)) for k in judged)
-    seen = sum(sum((Counter(r['values'] for r in rows if r['values']) & Counter(label(k))).values()) for k, rows in judged.items())
+    seen = sum(sum((Counter(r['first_read'] for r in rows if r['first_read']) & Counter(label(k))).values()) for k, rows in judged.items())
     print(f'\nStatuses: {dict(statuses)}. Printed rows that Patram did not return correctly in read one: {printed - seen} of {printed}.')
     wrong = []
     for k, rows in judged.items():
@@ -271,7 +276,10 @@ if __name__ == '__main__':
     p.add_argument('--minutes', type=float, default=60, help='stop reading after this long')
     p.add_argument('--receipts', type=int, default=20)
     p.add_argument('--condition', choices=CONDITIONS, help='tesseract step: one condition only, to run several at once')
+    p.add_argument('--pages', choices=PAGE_SETS, default='test')
     a = p.parse_args()
+    PAGES = PAGE_SETS[a.pages]
+    a.out = a.out / a.pages
     if a.step == 'read':
         read(a.out, a.minutes, a.receipts)
     elif a.step == 'tesseract':

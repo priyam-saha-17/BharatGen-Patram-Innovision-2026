@@ -1,8 +1,9 @@
-"""Turn two Patram reads of a statement page into accept / review / abstain, one status per transaction row.
+"""Turn Patram's reads of a statement page into accept / review / abstain, one status per transaction row.
 
 The description is read once and is not proved by either check.
 
 accept   both reads give the same date, amount and balance, AND previous balance + credit - debit = balance
+         If read one has the amount on the wrong side, it is moved only when a separate Dr/Cr question and the balance agree.
 review   the row was read, but one of those two proofs is missing
 abstain  a needed cell is missing or unreadable, so no value is offered
 """
@@ -12,7 +13,14 @@ from ledgerlens.extraction import _row_transaction, date_iso
 
 PAGE = ('date', 'description', 'debit', 'credit', 'balance')     # order of the cells in the first read
 DAY = re.compile(r'\d{4}[/-]\d{2}[/-]\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4}')
+SEPARATED = re.compile(r'(?:Rs\.?|₹|INR)?\s*(-?)(\d{1,3}(?:[., ]\d{2,3})*)[., ](\d{2})', re.I)
 CELL = re.compile(r'\d|unreadable', re.I)
+
+
+def tidy(cell):
+    """On poor copies a comma can be read as a dot or a space: 1.04.999 07 is 104999.07. Other cells stay as they are."""
+    m = SEPARATED.fullmatch(cell.strip())
+    return f"{m[1]}{re.sub('[^0-9]', '', m[2])}.{m[3]}" if m else cell
 
 
 def parse_rows(text, currency='INR'):
@@ -32,6 +40,7 @@ def parse_rows(text, currency='INR'):
             if side:
                 amount = next((c for c in cells[2:4] if c.upper() not in ('DR', 'CR')), '')
                 cells[2:4] = [amount, '-'] if side == 'DR' else ['-', amount]
+            cells[2:5] = map(tidy, cells[2:5])
             try:
                 row['balance'] = amount_minor(cells[index['balance']], currency)
             except ValueError:
@@ -61,9 +70,19 @@ def parse_second(text, currency='INR'):
     return found
 
 
+def parse_sides(text, currency='INR'):
+    """Balance -> DR or CR from the third question. A balance that was given both sides is left out."""
+    sides = {}
+    for line in (text or '').splitlines():
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if len(cells) == 2 and cells[1].upper() in ('DR', 'CR'):
+            sides.setdefault(parse_amount(cells[0], currency), set()).add(cells[1].upper())
+    return {balance: side.pop() for balance, side in sides.items() if len(side) == 1 and balance is not None}
+
+
 def parse_amount(text, currency='INR'):
     try:
-        return amount_minor((text or '').strip(), currency)
+        return amount_minor(tidy(text or '').strip(), currency)
     except ValueError:
         return None
 
@@ -81,9 +100,17 @@ def decide(reading, previous_balance=None, currency='INR'):
     # The second read leaves out the side of the amount: the lower half has no column headings to tell it from,
     # and only the balance can prove it.
     second = set().union(*(parse_second(half, currency) for half in reading['halves']))
+    sides = parse_sides(reading.get('sides'), currency)
     result = []
     for row in parse_rows(reading['whole'], currency):
-        v = row['values']
+        v = row['first_read'] = row['values']
+        if v and previous_balance is not None and previous_balance - v[1] + v[2] != v[3] == previous_balance + v[1] - v[2] \
+                and sides.get(v[3]) == ('CR' if v[1] else 'DR'):
+            # The first read put the amount on the wrong side: the third question and the balance both say so.
+            v = row['values'] = (v[0], v[2], v[1], v[3])
+            t = row['transaction']
+            for a, b in (('debit_paise', 'credit_paise'), ('debit_minor', 'credit_minor')):
+                t[a], t[b] = t[b], t[a]
         if v is None:
             row.update(status='abstain', agrees=False, balances=False, reason=row['problem'])
             # A failed payment changes nothing, so its printed balance still anchors the next row.

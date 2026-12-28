@@ -4,8 +4,8 @@
   python -m scripts.track1_cases run     Patram reads them through PATRAM_BASE_URL; saved after each case, resumes
   python -m scripts.track1_cases score   no key needed: prints the results table and writes report.html
 
---set a (default b) picks the test set. The rules were improved after looking at Patram's answers on set a, so only
-set b, which was drawn afterwards with other figures and the other table layout, and read once, is a fair test.
+--set a, b or c (default c) picks the test set. Each was drawn with new figures after the rules had been improved on the
+one before, and was read once with the rules fixed. Set c is the test of the final rules.
 
 Every name, number and bank is invented.
 """
@@ -27,9 +27,9 @@ from ledgerlens.extraction import extract_patram
 from ledgerlens.intake import screen
 from ledgerlens.ocr import _image
 
-CASES = Path('data/track1/b')
-OUT = Path('reports/track1/b')
-SEED = {'a': 101, 'b': 7919}
+CASES = Path('data/track1/c')
+OUT = Path('reports/track1/c')
+SEED = {'a': 101, 'b': 7919, 'c': 104729}
 CLIENTS = [('MEERA TRADERS', '50210044718', 'Sahyadri Demo Bank'), ('KAVERI STATIONERS', '30987712045', 'Coromandel Demo Bank'),
            ('NILGIRI TEA DEPOT', '71120093364', 'Sahyadri Demo Bank'), ('ARUN AUTO SPARES', '44500127789', 'Coromandel Demo Bank')]
 NARRATIONS = ['UPI/{r}/CUSTOMER PAYMENT', 'NEFT CR-{r}-SALES RECEIPT', 'IMPS-{r}-SUPPLIER', 'CHQ PAID-{r}', 'UPI/{r}/ELECTRICITY BILL', 'ATM WDL-{r}', 'RTGS-{r}-RENT NOV', 'SERVICE CHARGE']
@@ -153,7 +153,7 @@ def make():
     CASES.mkdir(parents=True, exist_ok=True)
     listing = []
     for case, title, expected, client, pages, layout, defect, quality in PLAN:
-        if CASES.name == 'b':  # the other table layout for every problem
+        if CASES.name == 'b' or CASES.name == 'c' and int(case) % 4 < 2:  # mix problems and table layouts anew
             layout = {'columns': 'drcr', 'drcr': 'columns'}.get(layout)
         body = electricity_bill() if defect == 'electricity-bill' else statement(case, client, pages, layout, defect)
         with pypdfium2.PdfDocument(body) as pdf:
@@ -260,7 +260,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('step', choices=('make', 'run', 'score'))
     p.add_argument('--only', nargs='*', help='case ids, for example 01 07')
-    p.add_argument('--set', choices=SEED, default='b')
+    p.add_argument('--set', choices=SEED, default='c')
     a = p.parse_args()
     CASES, OUT = CASES.parent / a.set, OUT.parent / a.set
     {'make': make, 'run': lambda: run(a.only), 'score': score}[a.step]()
