@@ -1,6 +1,6 @@
 # LedgerLens: bank statements that prove their own readings
 
-Patram Innovision Hackathon, Track 1. Team: _names_. Code: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026
+Patram Innovision Hackathon, Track 1. Team: _names_. Code: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026 · Demo: https://ledgerlens-patram.onrender.com/
 
 ## Problem
 

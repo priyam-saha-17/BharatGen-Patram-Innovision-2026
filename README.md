@@ -2,6 +2,8 @@
 
 Upload a bank statement and find out whether an accountant can use it. Patram 1.5 reads the pages, arithmetic proves every row, and the statement comes out as **Clear**, **Return to the client** or **Review by a person**.
 
+**[Open the live demo](https://ledgerlens-patram.onrender.com/)** (it may take a minute to wake up). The upload form has sample statements and the values to enter with them.
+
 Built for the Patram Innovision Hackathon, Track 1. [Write-up](docs/track1-writeup.md) · [Test statements](data/track1) · [Results](reports/track1)
 
 ![A statement for the wrong month is returned to the client](docs/screenshots/intake-return.png)
