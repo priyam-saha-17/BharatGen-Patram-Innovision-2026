@@ -11,7 +11,7 @@ Puts each transaction into one of eight categories: salary, business receipts, c
 - **Inputs:** nine. Credit or debit, the log of the amount, and seven yes/no signals from the narration, such as payroll, rent or bill, EMI, and refund.
 - **Model:** XGBoost, 80 trees, depth 3, learning rate 0.1. Rare categories get more weight.
 - **Score:** 100% on the synthetic test set. This is not an accuracy for real statements. The seven signals follow the same words that the generator uses, and the test set guided our choice of inputs.
-- **In use:** a prediction scored below 0.80, or put in "other" or "internal transfers", is marked for a person to check. A correction is saved with its reason.
+- **In use:** a prediction scored below 0.80, or put in "other" or "internal transfers", is marked for a person to check. A correction is saved with its reason. On our worked example, 58 of the 131 proved rows went to "other", mostly payments from companies that do not say what they are for.
 
 Notebook: [01_transaction_classification.ipynb](../notebooks/01_transaction_classification.ipynb)
 
