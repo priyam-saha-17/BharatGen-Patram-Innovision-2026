@@ -8,14 +8,14 @@ abstain  a needed cell is missing or unreadable, so no value is offered
 """
 import re
 from ledgerlens.currency import amount_minor
-from ledgerlens.extraction import _row_transaction
+from ledgerlens.extraction import _row_transaction, date_iso
 
 PAGE = ('date', 'description', 'debit', 'credit', 'balance')     # order of the cells in the first read
-HALF = ('balance', 'credit', 'debit', 'date')                    # and in the second
+DAY = re.compile(r'\d{4}[/-]\d{2}[/-]\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4}')
 CELL = re.compile(r'\d|unreadable', re.I)
 
 
-def parse_rows(text, columns=PAGE, currency='INR'):
+def parse_rows(text, currency='INR'):
     """One line per row, cells separated by |. A line that is not a valid row is kept, with its reason."""
     rows = []
     for line in (text or '').splitlines():
@@ -23,13 +23,15 @@ def parse_rows(text, columns=PAGE, currency='INR'):
         if len(cells) < 2 or not CELL.search(line):
             continue
         row = {'raw': line.strip(), 'values': None, 'problem': None, 'balance': None, 'transaction': None}
-        if len(cells) != len(columns):
-            row['problem'] = f'expected {len(columns)} cells, got {len(cells)}'
+        if len(cells) != len(PAGE):
+            row['problem'] = f'expected {len(PAGE)} cells, got {len(cells)}'
         else:
-            index = {name: i for i, name in enumerate(columns)}
-            if 'description' not in index:
-                index['description'] = len(cells)
-                cells.append('not read')
+            index = {name: i for i, name in enumerate(PAGE)}
+            # On a statement with a Dr/Cr column Patram sometimes copies DR or CR and the amount next to it.
+            side = next((c.upper() for c in cells[2:4] if c.upper() in ('DR', 'CR')), None)
+            if side:
+                amount = next((c for c in cells[2:4] if c.upper() not in ('DR', 'CR')), '')
+                cells[2:4] = [amount, '-'] if side == 'DR' else ['-', amount]
             try:
                 row['balance'] = amount_minor(cells[index['balance']], currency)
             except ValueError:
@@ -41,6 +43,22 @@ def parse_rows(text, columns=PAGE, currency='INR'):
                 row['problem'] = str(e)
         rows.append(row)
     return rows
+
+
+def parse_second(text, currency='INR'):
+    """(date, amount, balance) of every complete line in the second read."""
+    found = set()
+    for line in (text or '').splitlines():
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        amount = parse_amount(cells[1], currency) if len(cells) == 3 else None
+        balance = parse_amount(cells[0], currency) if len(cells) == 3 else None
+        day = DAY.search(cells[-1])
+        if amount is not None and balance is not None and day:
+            try:
+                found.add((date_iso(day[0]), amount, balance))
+            except ValueError:
+                pass
+    return found
 
 
 def parse_amount(text, currency='INR'):
@@ -60,19 +78,18 @@ def decide(reading, previous_balance=None, currency='INR'):
     """reading: {'whole': str, 'halves': [str, str], 'header': str | None}. Returns the rows and the last balance read."""
     if reading.get('header') is not None:
         previous_balance = parse_amount(header(reading).get('opening balance'), currency)
-    # The lower half has no column headings, so Patram can put an amount on the wrong side there.
-    # Only the balance can prove the side; the second read confirms the date, the amount and the balance.
-    key = lambda v: (v[0], v[1] + v[2], v[3])
-    second = {key(r['values']) for half in reading['halves'] for r in parse_rows(half, HALF, currency) if r['values']}
+    # The second read leaves out the side of the amount: the lower half has no column headings to tell it from,
+    # and only the balance can prove it.
+    second = set().union(*(parse_second(half, currency) for half in reading['halves']))
     result = []
-    for row in parse_rows(reading['whole'], PAGE, currency):
+    for row in parse_rows(reading['whole'], currency):
         v = row['values']
         if v is None:
             row.update(status='abstain', agrees=False, balances=False, reason=row['problem'])
             # A failed payment changes nothing, so its printed balance still anchors the next row.
             previous_balance = row['balance']
         else:
-            agrees = key(v) in second
+            agrees = (v[0], v[1] + v[2], v[3]) in second
             balances = previous_balance is not None and previous_balance - v[1] + v[2] == v[3]
             why = []
             if not agrees:

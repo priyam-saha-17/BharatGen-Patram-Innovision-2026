@@ -13,7 +13,7 @@ ROWS = [('01-01-2024 11:30:55', 'SALARY', '-', 'Rs. 100.00', 'Rs. 1,100.00'),
 
 
 def whole(rows): return 'DATE | DESCRIPTION | DEBIT | CREDIT | BALANCE\n' + '\n'.join(' | '.join(r) for r in rows)
-def half(rows): return '\n'.join(' | '.join((r[4], r[3], r[2], r[0])) for r in rows)
+def half(rows): return '\n'.join(' | '.join((r[4], r[2] if r[2] != '-' else r[3], r[0])) for r in rows)
 def change(row, column, value): return [tuple(value if (i, j) == (row, column) else c for j, c in enumerate(r)) for i, r in enumerate(ROWS)]
 
 
@@ -36,10 +36,12 @@ def test_misread_balance_also_holds_back_the_next_row():
 def test_wrong_date_is_caught_by_the_second_read():
     assert statuses(change(1, 0, '07-01-2024')) == ['accept', 'review', 'accept']
 
-def test_amount_on_the_wrong_side():
-    swapped = [*ROWS[:1], ('02-01-2024', 'UPI-SHOP', '-', '50.00', '1,050.00'), ROWS[2]]
-    assert statuses(second=swapped) == ['accept'] * 3            # the balance proves the side
-    assert statuses(first=swapped) == ['accept', 'review', 'accept']
+def test_amount_on_the_wrong_side_is_caught_by_the_balance():
+    assert statuses([ROWS[0], ('02-01-2024', 'UPI-SHOP', '-', '50.00', '1,050.00'), ROWS[2]]) == ['accept', 'review', 'accept']
+
+def test_copied_dr_cr_column():
+    copied = [('01-01-2024', 'SALARY', 'CR', '100.00', '1,100.00'), ('02-01-2024', 'UPI-SHOP', 'DR', '50.00', '1,050.00'), ('03-01-2024', 'ATM WDL', '25.00', 'DR', '1,025.00')]
+    assert statuses(copied) == ['accept'] * 3
 
 def test_dropped_row_breaks_the_chain():
     assert statuses([ROWS[0], ROWS[2]]) == ['accept', 'review']

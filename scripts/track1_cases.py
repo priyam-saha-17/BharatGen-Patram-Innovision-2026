@@ -4,6 +4,9 @@
   python -m scripts.track1_cases run     Patram reads them through PATRAM_BASE_URL; saved after each case, resumes
   python -m scripts.track1_cases score   no key needed: prints the results table and writes report.html
 
+--set a (default b) picks the test set. The rules were improved after looking at Patram's answers on set a, so only
+set b, which was drawn afterwards with other figures and the other table layout, and read once, is a fair test.
+
 Every name, number and bank is invented.
 """
 import argparse
@@ -24,15 +27,16 @@ from ledgerlens.extraction import extract_patram
 from ledgerlens.intake import screen
 from ledgerlens.ocr import _image
 
-CASES = Path('data/track1')
-OUT = Path('reports/track1')
+CASES = Path('data/track1/b')
+OUT = Path('reports/track1/b')
+SEED = {'a': 101, 'b': 7919}
 CLIENTS = [('MEERA TRADERS', '50210044718', 'Sahyadri Demo Bank'), ('KAVERI STATIONERS', '30987712045', 'Coromandel Demo Bank'),
            ('NILGIRI TEA DEPOT', '71120093364', 'Sahyadri Demo Bank'), ('ARUN AUTO SPARES', '44500127789', 'Coromandel Demo Bank')]
 NARRATIONS = ['UPI/{r}/CUSTOMER PAYMENT', 'NEFT CR-{r}-SALES RECEIPT', 'IMPS-{r}-SUPPLIER', 'CHQ PAID-{r}', 'UPI/{r}/ELECTRICITY BILL', 'ATM WDL-{r}', 'RTGS-{r}-RENT NOV', 'SERVICE CHARGE']
 # id, what is wrong, expected outcome, client, pages, layout, defect, scan quality
 PLAN = [
     ('01', 'Clean one-page statement', 'CLEAR', 0, 1, 'columns', None, 'clean'),
-    ('02', 'Clean three-page statement with a Dr/Cr column', 'CLEAR', 1, 3, 'drcr', None, 'clean'),
+    ('02', 'Clean three-page statement', 'CLEAR', 1, 3, 'drcr', None, 'clean'),
     ('03', 'Correct statement, photocopied', 'CLEAR', 2, 2, 'columns', None, 'photocopy'),
     ('04', 'Correct statement, scanned at a slant', 'CLEAR', 3, 2, 'drcr', None, 'slant'),
     ('05', 'Correct statement, phone photo with a shadow', 'CLEAR', 0, 2, 'columns', None, 'shadow'),
@@ -59,7 +63,7 @@ def lakh(paise):
 
 
 def statement(case, client, pages, layout, defect):
-    rng = random.Random(int(case) * 101)
+    rng = random.Random(int(case) * SEED[CASES.name])
     holder, number, bank = CLIENTS[client]
     if defect == 'other-client':
         holder, number, bank = 'VINDHYA HARDWARE STORES', '88034561207', bank
@@ -149,9 +153,11 @@ def make():
     CASES.mkdir(parents=True, exist_ok=True)
     listing = []
     for case, title, expected, client, pages, layout, defect, quality in PLAN:
+        if CASES.name == 'b':  # the other table layout for every problem
+            layout = {'columns': 'drcr', 'drcr': 'columns'}.get(layout)
         body = electricity_bill() if defect == 'electricity-bill' else statement(case, client, pages, layout, defect)
         with pypdfium2.PdfDocument(body) as pdf:
-            images = [scan(page.render(scale=200 / 72).to_pil().convert('RGB'), quality, defect if i == 0 else None, int(case)) for i, page in enumerate(pdf)]
+            images = [scan(page.render(scale=200 / 72).to_pil().convert('RGB'), quality, defect if i == 0 else None, int(case) * SEED[CASES.name]) for i, page in enumerate(pdf)]
         images[0].save(CASES / f'case-{case}.pdf', save_all=True, append_images=images[1:], resolution=200, quality=75)
         holder, number, _ = CLIENTS[client]
         listing.append({'id': case, 'title': title, 'expected': expected, 'request': {'holder': holder, 'account_number': number, 'period_start': '2026-11-01', 'period_end': '2026-11-30'}})
@@ -254,5 +260,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('step', choices=('make', 'run', 'score'))
     p.add_argument('--only', nargs='*', help='case ids, for example 01 07')
+    p.add_argument('--set', choices=SEED, default='b')
     a = p.parse_args()
+    CASES, OUT = CASES.parent / a.set, OUT.parent / a.set
     {'make': make, 'run': lambda: run(a.only), 'score': score}[a.step]()

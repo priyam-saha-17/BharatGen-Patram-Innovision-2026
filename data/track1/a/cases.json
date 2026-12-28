@@ -12,7 +12,7 @@
  },
  {
   "id": "02",
-  "title": "Clean three-page statement with a Dr/Cr column",
+  "title": "Clean three-page statement",
   "expected": "CLEAR",
   "request": {
    "holder": "KAVERI STATIONERS",
