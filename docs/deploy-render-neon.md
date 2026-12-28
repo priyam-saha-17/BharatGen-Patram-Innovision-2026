@@ -1,5 +1,8 @@
 # Deploy LedgerLens from GitHub to Render and Neon
 
+> The Blueprint in this repository starts without Neon and keeps uploads only until a restart (`LEDGERLENS_TEMPORARY_DB=true`).
+> The steps below are for keeping them: remove that setting and add `LEDGERLENS_DATABASE_URL`. Render always asks for `PATRAM_API_KEY`.
+
 Use a new Render web service and a new Neon project/database dedicated to
 LedgerLens. Keep Bolna's service, database URL, environment group and domain as
 they are. Separate resources isolate application changes and database writes;
@@ -8,7 +11,7 @@ service hours, for example, are shared within a workspace.
 
 ## Repository and service settings
 
-Repository: `priyam-saha-17/LedgerLens` (private).
+Repository: `priyam-saha-17/BharatGen-Patram-Innovision-2026`.
 Branch: `main`.
 
 The application lives at the repository root. Create a **new**

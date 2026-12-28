@@ -1,5 +1,40 @@
 [
   {
+    "filename": "track1_case_01.pdf",
+    "description": "Clean one-page statement (ask for MEERA TRADERS, account 50210044718, 2026-11-01 to 2026-11-30)",
+    "source": "Invented for this project, scripts/track1_cases.py",
+    "sha256": "670cea6b3180ce97906727fd7add9768da2bee04f003b60ab87a4fec8d47b4e2",
+    "bytes": 282675
+  },
+  {
+    "filename": "track1_case_03.pdf",
+    "description": "Correct statement, photocopied (ask for NILGIRI TEA DEPOT, account 71120093364, 2026-11-01 to 2026-11-30)",
+    "source": "Invented for this project, scripts/track1_cases.py",
+    "sha256": "d30323542830232f62c1de0c8f5853efc63cace753642c540d113970d03d64bd",
+    "bytes": 1282315
+  },
+  {
+    "filename": "track1_case_09.pdf",
+    "description": "Covers October only, November was asked for (ask for MEERA TRADERS, account 50210044718, 2026-11-01 to 2026-11-30)",
+    "source": "Invented for this project, scripts/track1_cases.py",
+    "sha256": "2f8b8b1db3d10a4ecf826da599a6ccce3506facd8e2c5071c0fe3b6cb6c1cf54",
+    "bytes": 271162
+  },
+  {
+    "filename": "track1_case_13.pdf",
+    "description": "One printed balance was altered (ask for MEERA TRADERS, account 50210044718, 2026-11-01 to 2026-11-30)",
+    "source": "Invented for this project, scripts/track1_cases.py",
+    "sha256": "740c9962fb5636b6ae1ed24418311068aa9a57c1d2e3571c1061267b0fa74944",
+    "bytes": 507447
+  },
+  {
+    "filename": "track1_case_11.pdf",
+    "description": "Electricity bill sent instead of a statement (ask for NILGIRI TEA DEPOT, account 71120093364, 2026-11-01 to 2026-11-30)",
+    "source": "Invented for this project, scripts/track1_cases.py",
+    "sha256": "53cc5a2d12c48688a8d91f688a1e3ddda0ff3d537d907f36e8d809b5ef063ee2",
+    "bytes": 102012
+  },
+  {
     "filename": "digital_type1_00001.pdf",
     "description": "AgamiAI Type 1, sample 1",
     "source": "AgamiAI/Indian-Bank-Statements public synthetic dataset",

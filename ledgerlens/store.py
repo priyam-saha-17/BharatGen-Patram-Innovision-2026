@@ -40,7 +40,7 @@ def connect():
     finally: conn.close()
 
 def init():
-    if os.environ.get('RENDER')=='true' and not DATABASE_URL:
+    if os.environ.get('RENDER')=='true' and not DATABASE_URL and os.environ.get('LEDGERLENS_TEMPORARY_DB')!='true':
         raise RuntimeError('Set LEDGERLENS_DATABASE_URL to the dedicated Neon database before starting on Render')
     if DATABASE_URL:
         _init_postgres()

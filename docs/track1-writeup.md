@@ -1,6 +1,6 @@
 # LedgerLens: bank statements that prove their own readings
 
-Patram Innovision Hackathon, Track 1. Team: _names_. Code: _public repository link_.
+Patram Innovision Hackathon, Track 1. Team: _names_. Code: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026
 
 ## Problem
 
@@ -8,24 +8,41 @@ Accountants' offices in India collect bank statements from clients every month b
 
 ## Approach
 
-LedgerLens is a web dashboard that we had already built for statement analysis. For this hackathon we replaced its Tesseract OCR step with Patram 1.5 and added the intake decision. **It runs in our own code through Patram's API, not in the Playground, so we submit a repository and a script instead of a workflow file.**
+LedgerLens is a statement dashboard that we had already built. For this hackathon we replaced its Tesseract OCR step with Patram 1.5 and added the intake decision, the proof of each row and the tests below. **It runs in our own code through Patram's API, not in the Playground, so we submit this repository instead of a workflow file.**
 
-1. **Patram reads each page twice.** Once as a whole page, once as two enlarged halves with the columns in reverse order. It is told to write UNREADABLE instead of guessing. It also reads the account details.
+1. **Patram reads each page twice.** Once as a whole page, once as two enlarged halves with the columns in reverse order. A third question asks only whether each row is a debit or a credit. Patram is told to write UNREADABLE instead of guessing. On page 1 it also reads the account details.
 2. **Rules prove each row.** A row is accepted only if both reads agree and previous balance + credit - debit = balance. Otherwise it goes to a person, or no value is offered.
 3. **Rules decide about the statement.** CLEAR, RETURN to the client with the reason, or REVIEW by a person. Patram never makes this decision, so a note printed on the page cannot change it.
 
 ## Results
 
-16 synthetic statements: 6 good ones (photocopied, slanted, shadowed) and 10 with a problem. The expected outcomes were written before Patram read any of them.
+Each set has 16 synthetic statements: 6 good ones, some of them photocopied, slanted or shadowed, and 10 with a problem, such as another client, a missing page or an altered amount. The expected outcomes were written before Patram read them. "Patram alone" is the same model asked for the decision in one question.
 
-_Results table from `./track1.sh score`: LedgerLens against asking Patram for the decision in one question._
+| Set | As expected | Problem cases wrongly cleared | Good cases held back | Patram alone |
+|---|---|---|---|---|
+| A, first run | 14 of 16 | 0 of 10 | 2 of 6 | 6 of 16, 3 wrongly cleared |
+| B, new statements | 14 of 16 | 0 of 10 | 1 of 6 | 7 of 16, 1 wrongly cleared |
+| **C, new statements, final rules** | **16 of 16** | **0 of 10** | **0 of 6** | 6 of 16, 4 wrongly cleared |
+
+We improved the prompts and rules after sets A and B. They were fixed, and tagged `frozen` in Git, before set C was read. A statement takes about 13 seconds.
+
+We also compared single rows on four pages of the public AgamiAI statement set, each in four conditions (460 rows):
+
+| Reader | Clean | Photocopied | Worn | Wrong rows among those accepted |
+|---|---|---|---|---|
+| Tesseract, as LedgerLens used it before | 80% | 0% | 0% | none |
+| Patram, one read, everything accepted | 69% | 95% | 70% | 20% |
+| **LedgerLens with Patram** | 64% | 61% | 51% | **none** |
+
+The percentages are the rows accepted without a person. Patram makes bad scans usable, and the two proofs removed every wrong row on these pages. The fourth condition, a printed instruction to the software, changed no LedgerLens result.
 
 ## Failures
 
-_List every case that differs, and why._
-
-Known limits: descriptions are read once and not proved. If a statement has a real gap in its balances, the rows after the gap go to a person. The test statements are synthetic and use two layouts, so accuracy on other banks' layouts is not measured.
+- **Clean pages:** Tesseract still accepts more rows than LedgerLens with Patram (80% against 64%). Patram leaves out or mixes up rows on dense pages.
+- **Set B, case 01:** a clean statement went to a person, because the amounts of five rows did not lead to their balances.
+- **Set B, case 10:** the last page was missing. We expected RETURN and got REVIEW, because one row was also unproved.
+- **Limits:** a row's description is read once and is not proved. After a real gap in the balances, the rows that follow go to a person. Our statements are synthetic and use two layouts, so accuracy on other banks' layouts is not measured.
 
 ## Next steps
 
-Test more bank layouts and Hindi-English statements, and show the intake decision in the dashboard.
+Test more bank layouts and Hindi-English statements, and read dense pages in smaller strips.

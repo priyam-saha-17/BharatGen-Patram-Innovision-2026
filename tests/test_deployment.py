@@ -88,3 +88,7 @@ def test_slow_upload_keeps_event_loop_responsive(monkeypatch):
             release.set()
             await task
     asyncio.run(scenario())
+
+def test_render_starts_with_a_temporary_database_only_when_told_to(client,monkeypatch):
+    monkeypatch.setenv('RENDER','true');monkeypatch.setenv('LEDGERLENS_TEMPORARY_DB','true')
+    store.init()

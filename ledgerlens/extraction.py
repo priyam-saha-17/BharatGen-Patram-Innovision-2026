@@ -153,7 +153,9 @@ def extract_patram(path,options=None,reader=None):
         reading=reader.read_page(image,number==1)
         if number==1:
             details=header(reading);currency=details.get('currency','')
-            result['account']=_account(currency,[{'cells':[[k,v] for k,v in details.items()]}],options,result['warnings'])
+            table={'cells':[[k,v] for k,v in details.items()]}
+            result['account']=_account(currency,[table],options,result['warnings'])
+            result['account']['printed_holder']=_metadata([table]).get('holder')
             result['account']['bank_name']=options.get('bank_name')
         rows,previous=decide(reading,previous,result['account']['currency'])
         status={'page':number,'status':'processed','method':'patram_1_5','rows':0,'errors':[],'patram_reading':reading}

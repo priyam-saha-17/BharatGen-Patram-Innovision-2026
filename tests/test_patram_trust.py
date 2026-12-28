@@ -156,3 +156,16 @@ def test_intake_outcomes():
     assert outcome(period_start='2026-10-01', period_end='2026-10-31') == 'RETURN'
     assert outcome(last=400) == 'RETURN'
     assert outcome(closing_balance_paise=None) == 'REVIEW'
+
+
+def test_intake_decision_uses_the_printed_name_not_the_typed_one():
+    from ledgerlens.api import intake_decision, intake_request
+    page = {'page': 1, 'errors': [], 'patram_reading': {'header': 'Holder: NOT FOUND\nAccount number: 123456'}}
+    account = {'holder': 'ASHA TRADERS', 'account_number': '123456', 'period_start': '2026-11-01', 'period_end': '2026-11-30',
+               'opening_balance_paise': 0, 'closing_balance_paise': 100}
+    d = {'account': account, 'pages': [page], 'transactions': [{'balance_paise': 100}]}
+    request = intake_request('ASHA TRADERS', '123456', '2026-11-01', '2026-11-30')
+    assert intake_decision(d, request)['outcome'] == 'REVIEW'
+    account['printed_holder'] = 'ASHA TRADERS'
+    assert intake_decision(d, request)['outcome'] == 'CLEAR'
+    assert intake_decision(d, None) is None

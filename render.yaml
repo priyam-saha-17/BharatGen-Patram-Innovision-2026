@@ -1,19 +1,30 @@
 # Create a NEW Blueprint from this file; it does not reference Bolna services.
 services:
   - type: web
-    name: ledgerlens
+    name: ledgerlens-patram
     runtime: docker
-    repo: https://github.com/priyam-saha-17/LedgerLens
+    repo: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
     healthCheckPath: /api/health
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     envVars:
       - key: LEDGERLENS_PUBLIC_DEMO
         value: "true"
-      - key: LEDGERLENS_DATABASE_URL
+      # Statements are kept only until the service restarts. To keep them, remove
+      # this line and set LEDGERLENS_DATABASE_URL to a Neon database.
+      - key: LEDGERLENS_TEMPORARY_DB
+        value: "true"
+      - key: LEDGERLENS_READER
+        value: patram
+      - key: PATRAM_BASE_URL
+        value: https://api-fnvaqy8u.bharatgen.com/v1
+      - key: PATRAM_MODEL
+        value: patram1.5-7B
+      # Render asks for this once. Never write the key in this file.
+      - key: PATRAM_API_KEY
         sync: false
       - key: LEDGERLENS_ACCESS_USER
         value: ledgerlens

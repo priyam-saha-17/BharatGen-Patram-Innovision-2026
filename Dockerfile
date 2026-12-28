@@ -6,7 +6,7 @@ COPY web/ ./
 RUN npm run build
 
 FROM python:3.12-slim-bookworm
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 \
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
     LEDGERLENS_UPLOAD_DIR=/tmp/ledgerlens-uploads
 RUN apt-get update && apt-get install -y --no-install-recommends \

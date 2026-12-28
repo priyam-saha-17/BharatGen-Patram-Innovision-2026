@@ -16,3 +16,5 @@ data/saml-download
 models/archive
 notebooks
 vendor
+patram.env
+.venv-track1

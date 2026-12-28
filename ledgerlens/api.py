@@ -1,4 +1,5 @@
 import hashlib
+from datetime import date
 import json
 from pathlib import Path
 import sqlite3
@@ -20,6 +21,7 @@ from ledgerlens.classification import CATEGORIES,classify
 from ledgerlens.analysis import monthly_analysis,risk_signals
 from ledgerlens.aml import score as score_aml
 from ledgerlens.currency import resolve_currency
+from ledgerlens.intake import screen
 from ledgerlens.patram_reader import load_settings
 
 load_settings()
@@ -119,14 +121,15 @@ async def upload(file:UploadFile=File(...),account_json:str=Form('{}'),currency:
     return await process_upload(file,account_json,currency,language,country,customer_key(customer_id))
 
 @app.post('/api/statements/batch')
-async def upload_batch(files:list[UploadFile]=File(...),customer_id:str=Form(...),account_holder_name:str=Form(...),account_json:str=Form('{}'),currency:str=Form(''),language:str=Form('auto'),country:str=Form('')):
+async def upload_batch(files:list[UploadFile]=File(...),customer_id:str=Form(...),account_holder_name:str=Form(...),account_json:str=Form('{}'),currency:str=Form(''),language:str=Form('auto'),country:str=Form(''),expected_account_number:str=Form(''),expected_period_start:str=Form(''),expected_period_end:str=Form('')):
     customer_id=customer_key(customer_id,required=True)
     account_holder_name=holder_name(account_holder_name)
+    request=intake_request(account_holder_name,expected_account_number,expected_period_start,expected_period_end)
     if not 1<=len(files)<=20:raise HTTPException(422,'Choose between 1 and 20 statements per upload')
     results=[]
     for file in files:
         try:
-            result=await process_upload(file,account_json,currency,language,country,customer_id,account_holder_name)
+            result=await process_upload(file,account_json,currency,language,country,customer_id,account_holder_name,request)
             results.append({'filename':Path(file.filename or '').name,'status':'duplicate' if result['duplicate'] else 'uploaded','statement_id':result['statement']['id']})
         except HTTPException as e:
             results.append({'filename':Path(file.filename or '').name,'status':'failed','error':e.detail})
@@ -135,7 +138,7 @@ async def upload_batch(files:list[UploadFile]=File(...),customer_id:str=Form(...
         finally:await file.close()
     return {'customer_id':customer_id,'results':results,'uploaded':sum(r['status']=='uploaded' for r in results),'duplicates':sum(r['status']=='duplicate' for r in results),'failed':sum(r['status']=='failed' for r in results)}
 
-async def process_upload(file,account_json,currency,language,country,customer_id,account_holder_name=''):
+async def process_upload(file,account_json,currency,language,country,customer_id,account_holder_name='',request=None):
     suffix=Path(file.filename or '').suffix.lower()
     if suffix not in ('.pdf','.csv','.xlsx','.json'): raise HTTPException(422,'Supported files: PDF, CSV, XLSX, JSON')
     body=await file.read(30*1024*1024+1)
@@ -144,15 +147,36 @@ async def process_upload(file,account_json,currency,language,country,customer_id
     # OCR is synchronous and can take minutes on a small hosted instance.
     # Keep the event loop available for health checks and serialize model/OCR work.
     async with upload_processing:
-        return await run_in_threadpool(process_content,file.filename,body,account_json,currency,language,country,customer_id,account_holder_name)
+        return await run_in_threadpool(process_content,file.filename,body,account_json,currency,language,country,customer_id,account_holder_name,request)
 
-def process_content(filename,body,account_json,currency,language,country,customer_id,account_holder_name=''):
+def intake_request(holder,account_number,period_start,period_end):
+    """What the office asked the client for. Without the account and both dates there is no intake decision."""
+    if not any((account_number.strip(),period_start,period_end)):return None
+    if not all((account_number.strip(),period_start,period_end)):raise HTTPException(422,'For an intake decision, enter the account number and both dates')
+    try:
+        if date.fromisoformat(period_start)>date.fromisoformat(period_end):raise HTTPException(422,'The first date must not be after the last date')
+    except ValueError:raise HTTPException(422,'Dates must be YYYY-MM-DD')
+    return {'holder':holder,'account_number':account_number.strip(),'period_start':period_start,'period_end':period_end}
+
+def intake_decision(d,request):
+    if not request or not d['pages'] or 'patram_reading' not in d['pages'][0]:return None
+    # The typed name fills in for an unread one elsewhere; here only what is printed on the page counts.
+    return {**screen({**d,'account':{**d['account'],'holder':d['account'].get('printed_holder')}},request),'request':request}
+
+def process_content(filename,body,account_json,currency,language,country,customer_id,account_holder_name='',request=None):
     suffix=Path(filename).suffix.lower()
     content_hash=hashlib.sha256(body).hexdigest()
     digest=content_hash if customer_id=='UNASSIGNED' else hashlib.sha256((customer_id+'\0'+content_hash).encode()).hexdigest()
     directory=Path(os.environ.get('LEDGERLENS_UPLOAD_DIR','data/uploads')); directory.mkdir(parents=True,exist_ok=True)
     with store.connect() as c:
-        if c.execute('SELECT id FROM statements WHERE id=?',(digest,)).fetchone(): return {'duplicate':True,'statement':analysed(digest)}
+        saved=c.execute('SELECT payload FROM statements WHERE id=?',(digest,)).fetchone()
+        if saved:
+            # The same file can be checked again against another request without reading it again.
+            d=json.loads(saved['payload']);decision=intake_decision(d,request)
+            if decision:
+                d['intake']=decision
+                c.execute('UPDATE statements SET payload=? WHERE id=?',(json.dumps(d),digest))
+    if saved:return {'duplicate':True,'statement':analysed(digest)}
     target=directory/f'{digest}{suffix}'; target.write_bytes(body)
     try:
         metadata=json.loads(account_json)
@@ -161,8 +185,11 @@ def process_content(filename,body,account_json,currency,language,country,custome
         if country.strip():metadata['country']=country.strip()
         if language!='auto':metadata['language']=language
         metadata.setdefault('ocr_languages',{'ar':'ara+eng','en':'eng','hi':'hin+eng'}.get(language,'ara+eng'))
+        # The intake check is for Indian offices, and a wrong paper such as a bill may print no currency at all.
+        if request:metadata.setdefault('currency','INR')
         d=extract_pdf(target,metadata) if suffix=='.pdf' else extract_structured(target,metadata)
     except Exception as e: raise HTTPException(422,f'Cannot process file: {type(e).__name__}: {e}')
+    d['intake']=intake_decision(d,request)
     d['filename']=Path(filename).name;d['id']=digest;d['customer_id']=customer_id
     if account_holder_name:d['account']['entered_holder_name']=account_holder_name
     for tx in d['transactions']:
