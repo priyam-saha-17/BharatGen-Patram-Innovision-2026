@@ -2,7 +2,7 @@
 
 Upload a bank statement and find out whether an accountant can use it. **BharatGen's Patram 1.5** reads the pages, arithmetic proves every row, and the statement comes out as **Clear**, **Return to the client** or **Review by a person**.
 
-**[Live demo](https://ledgerlens-patram.onrender.com/)** · [Deck and demo video](Presentation%20Materials) · [Write-up](docs/writeup.md) · [Prediction models](docs/ml-models.md)
+**[Live demo](https://ledgerlens-patram.onrender.com/)** · [Submission materials](Presentation%20Materials) · [Write-up](docs/writeup.md) · [Prediction models](docs/ml-models.md)
 
 Patram Innovision Hackathon 2026, Track 1: Paperwork on autopilot. Team **DeepestMinds**: Priyam Saha, Ayan Sadhukhan, Neel Raval.
 
