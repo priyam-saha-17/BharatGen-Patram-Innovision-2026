@@ -49,6 +49,9 @@ async def deployment_access(request,call_next):
     response=await call_next(request)
     if request.url.path.startswith('/api/'):
         response.headers['Cache-Control']='no-store'
+    elif not request.url.path.startswith('/assets/'):
+        # The page names the current script file, so browsers must ask for it again after each release.
+        response.headers['Cache-Control']='no-cache'
     return response
 
 def analysed(sid):
