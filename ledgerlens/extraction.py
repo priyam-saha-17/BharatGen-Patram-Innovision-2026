@@ -140,6 +140,8 @@ def _row_transaction(row,columns,account):
 
 def extract_patram(path,options=None,reader=None):
     """Patram 1.5 reads every page as a picture. Only rows with both proofs become transactions."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
     from ledgerlens.ocr import _image
     from ledgerlens.patram_reader import get_reader
     from ledgerlens.trust import decide,header
@@ -147,10 +149,13 @@ def extract_patram(path,options=None,reader=None):
     path=Path(path);options=options or {};digest=hashlib.sha256(path.read_bytes()).hexdigest();reader=reader or get_reader()
     result={'id':digest,'filename':path.name,'account':{},'pages':[],'transactions':[],'warnings':[]}
     with pdfplumber.open(path) as pdf:count=len(pdf.pages)
+    drawing=Lock() # PDFium draws one page at a time
+    def read(number):
+        with drawing:image=Image.fromarray(_image(path,number,200/72))
+        return reader.read_page(image,number==1)
+    with ThreadPoolExecutor(int(os.environ.get('LEDGERLENS_PAGES_AT_ONCE','3'))) as pool:readings=list(pool.map(read,range(1,count+1)))
     previous=None
-    for number in range(1,count+1):
-        image=Image.fromarray(_image(path,number,200/72))
-        reading=reader.read_page(image,number==1)
+    for number,reading in enumerate(readings,1):
         if number==1:
             details=header(reading);currency=details.get('currency','')
             table={'cells':[[k,v] for k,v in details.items()]}

@@ -169,3 +169,14 @@ def test_intake_decision_uses_the_printed_name_not_the_typed_one():
     account['printed_holder'] = 'ASHA TRADERS'
     assert intake_decision(d, request)['outcome'] == 'CLEAR'
     assert intake_decision(d, None) is None
+
+
+def test_photo_becomes_an_a4_wide_page():
+    import io
+    from PIL import Image
+    import pdfplumber
+    from ledgerlens.api import photo_as_pdf
+    photo = io.BytesIO()
+    Image.new('RGB', (4000, 3000), 'white').save(photo, 'JPEG')
+    with pdfplumber.open(io.BytesIO(photo_as_pdf(photo.getvalue()))) as pdf:
+        assert len(pdf.pages) == 1 and abs(pdf.pages[0].width - 595) < 2

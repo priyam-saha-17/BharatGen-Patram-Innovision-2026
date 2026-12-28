@@ -1,6 +1,6 @@
 # LedgerLens: bank statements that prove their own readings
 
-Patram Innovision Hackathon, Track 1. Team: _names_. Code: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026 · Demo: https://ledgerlens-patram.onrender.com/
+Patram Innovision Hackathon, Track 1. Team DeepestMinds: Ayan Sadhukhan, Neel Raval, Priyam Saha. Code: https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026 · Demo: https://ledgerlens-patram.onrender.com/
 
 ## Problem
 
@@ -8,7 +8,7 @@ Accountants' offices in India collect bank statements from clients every month b
 
 ## Approach
 
-LedgerLens is a statement dashboard that we had already built. For this hackathon we replaced its Tesseract OCR step with Patram 1.5 and added the intake decision, the proof of each row and the tests below. **It runs in our own code through Patram's API, not in the Playground, so we submit this repository instead of a workflow file.**
+LedgerLens is a web app. An accountant uploads a client's statement with the account and dates they asked for, and gets a decision with its reasons. **It runs in our own code through Patram's API, not in the Playground, so we submit this repository instead of a workflow file.**
 
 1. **Patram reads each page twice.** Once as a whole page, once as two enlarged halves with the columns in reverse order. A third question asks only whether each row is a debit or a credit. Patram is told to write UNREADABLE instead of guessing. On page 1 it also reads the account details.
 2. **Rules prove each row.** A row is accepted only if both reads agree and previous balance + credit - debit = balance. Otherwise it goes to a person, or no value is offered.
@@ -26,15 +26,21 @@ Each set has 16 synthetic statements: 6 good ones, some of them photocopied, sla
 
 We improved the prompts and rules after sets A and B. They were fixed in commit `d2dacae`, before set C was read. A statement takes about 13 seconds.
 
-We also compared single rows on four pages of the public AgamiAI statement set, each in four conditions (460 rows):
+We also compared single rows on four pages of the public [AgamiAI statement set](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), each in four conditions (460 rows):
 
 | Reader | Clean | Photocopied | Worn | Wrong rows among those accepted |
 |---|---|---|---|---|
-| Tesseract, as LedgerLens used it before | 80% | 0% | 0% | none |
+| Tesseract, a standard OCR engine | 80% | 0% | 0% | none |
 | Patram, one read, everything accepted | 69% | 95% | 70% | 20% |
 | **LedgerLens with Patram** | 64% | 61% | 51% | **none** |
 
 The percentages are the rows accepted without a person. Patram makes bad scans usable, and the two proofs removed every wrong row on these pages. The fourth condition, a printed instruction to the software, changed no LedgerLens result.
+
+**Worked example.** The first AgamiAI statement has 6 pages and 162 rows. LedgerLens accepted 131 rows, all correct, and sent 31 to a person. In 20 of the 31, the statement's own printed balances do not add up, and these are all the breaks it contains. In the other 11, Patram's two readings differed. The decision is REVIEW, in about 30 seconds.
+
+## After the decision
+
+Two XGBoost models suggest a category and a laundering risk for each proved transaction. The category model was trained on 67,366 synthetic transactions. The risk model was trained on 5.7 million; its alerts were all correct on the test set, but it found only 7.7% of the laundering cases. They never affect the decision. Details: `docs/ml-models.md`.
 
 ## Failures
 

@@ -1,4 +1,3 @@
-# Create a NEW Blueprint from this file; it does not reference Bolna services.
 services:
   - type: web
     name: ledgerlens-patram

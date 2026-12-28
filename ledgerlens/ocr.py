@@ -1,16 +1,10 @@
 """Local OCR evidence for image-only pages. OCR text is not verified money."""
-from functools import lru_cache
 import numpy as np
 import pypdfium2
 from pathlib import Path
 import re
 
 TESSDATA=Path(__file__).resolve().parents[1]/'models/ocr/tessdata'
-
-@lru_cache(maxsize=1)
-def engine():
-    from rapidocr_onnxruntime import RapidOCR
-    return RapidOCR(intra_op_num_threads=2,inter_op_num_threads=2)
 
 def _image(path,page_number,scale=3.5):
     with pypdfium2.PdfDocument(str(path)) as pdf:

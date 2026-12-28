@@ -18,8 +18,6 @@ web/node_modules/
 web/dist/
 .env
 .env.*
-!.env.example
-!.env.deploy.example
 
 # Patram API address and key
 patram.env

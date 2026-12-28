@@ -1,37 +1,45 @@
 # LedgerLens
 
-Upload a bank statement and find out whether an accountant can use it. Patram 1.5 reads the pages, arithmetic proves every row, and the statement comes out as **Clear**, **Return to the client** or **Review by a person**.
+Upload a bank statement and find out whether an accountant can use it. **BharatGen's Patram 1.5** reads the pages, arithmetic proves every row, and the statement comes out as **Clear**, **Return to the client** or **Review by a person**.
 
-**[Open the live demo](https://ledgerlens-patram.onrender.com/)** (it may take a minute to wake up). The upload form has sample statements and the values to enter with them.
+**[Live demo](https://ledgerlens-patram.onrender.com/)** · [Write-up](docs/writeup.md) · [Prediction models](docs/ml-models.md)
 
-Built for the Patram Innovision Hackathon, Track 1. [Write-up](docs/track1-writeup.md) · [Test statements](data/track1) · [Results](reports/track1)
+Patram Innovision Hackathon 2026, Track 1: Paperwork on autopilot. Team **DeepestMinds**: Ayan Sadhukhan, Neel Raval, Priyam Saha.
 
-![A statement for the wrong month is returned to the client](docs/screenshots/intake-return.png)
+![A statement whose own balances do not add up goes to a person](docs/screenshots/intake-review.png)
+
+## The problem
+
+Accountants' offices collect bank statements from clients every month. Someone has to check each one: is it the right client and period, is a page missing, can the numbers be trusted? Many arrive as photocopies or phone photos, and one misread digit is enough to throw off the books.
 
 ## How it works
 
-1. **Patram reads each page twice**: the whole page, then two enlarged halves with the columns in another order.
+```mermaid
+flowchart LR
+  A[Statement<br>PDF, scan or photo] --> B[Patram 1.5<br>whole page]
+  A --> C[Patram 1.5<br>two enlarged halves]
+  B --> D{Same row twice?<br>Balance adds up?}
+  C --> D
+  D -->|yes| E[Proved rows]
+  D -->|no| F[Rows for a person]
+  E --> G[Fixed rules]
+  F --> G
+  G --> H[Clear / Return / Review]
+  E --> I[XGBoost: category<br>and laundering risk]
+```
+
+1. **Patram reads each page twice**, the second time enlarged and with the columns in another order.
 2. **Every row must prove itself.** Both reads must agree, and the previous balance plus the row's amount must give its balance.
 3. **Fixed rules decide**, not the model, so text printed on a page cannot change the outcome.
+4. **Two XGBoost models** then suggest a category and a laundering risk for each proved transaction. [How we trained them and how good they are](docs/ml-models.md).
 
-| Outcome | Meaning |
-|---|---|
-| Clear | Right client, account and dates, and every row is proved |
-| Return | Wrong paper, client, account or dates, or the end is missing |
-| Review | Something could not be proved, so a person looks |
+## Try it
 
-The dashboard also shows cash flow, transaction categories and possible risks to follow up.
+Open the [live demo](https://ledgerlens-patram.onrender.com/), which may take a minute to wake up. Click **Upload statement**, choose a sample to fill in the form, and click **Upload and review**. The demo is public, so do not upload a real statement.
 
-## Results
+The first sample is worth a look: 20 of its 162 printed balances do not add up. LedgerLens finds all 20.
 
-16 synthetic statements, with the expected outcomes written before Patram read them:
-
-| | LedgerLens | Patram asked to decide by itself |
-|---|---|---|
-| As expected | 16 of 16 | 6 of 16 |
-| Problem statements wrongly cleared | 0 of 10 | 4 of 10 |
-
-Two earlier sets gave 14 of 16 each. The [write-up](docs/track1-writeup.md) lists the failures and limits. To print the table again from the saved readings, run `./track1.sh score`; `./track1.sh run` reads the statements again with your key.
+![Transactions](docs/screenshots/transactions.png)
 
 ## Tech stack
 
@@ -40,65 +48,32 @@ Two earlier sets gave 14 of 16 each. The [write-up](docs/track1-writeup.md) list
 | **Document reading** | **BharatGen Patram 1.5 (`patram1.5-7B`) through its API**; pypdfium2 for the page images |
 | Row proof and decision | Python rules |
 | Categories and risk scores | XGBoost, scikit-learn |
-| Backend | Python 3.12, FastAPI |
+| Backend | Python 3.12, FastAPI, SQLite or PostgreSQL |
 | Dashboard | React 19, Vite 6 |
-| Storage | SQLite, or Neon PostgreSQL |
 | Hosting | Docker on Render |
-| Fallback when Patram is not set up | pdfplumber, OpenCV, Tesseract |
 
-## Screenshots
+If Patram is not set up, the app falls back to pdfplumber and Tesseract.
 
-| | |
-|---|---|
-| ![Clear statement](docs/screenshots/intake-clear.png) | ![Statement that needs review](docs/screenshots/intake-review.png) |
-| ![Transactions](docs/screenshots/transactions.png) | ![How it works](docs/screenshots/how-it-works.png) |
+## Run it
 
-## Deploy
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026)
-
-Render asks for one value, `PATRAM_API_KEY`. The demo is public, so upload only invented statements. Uploads are kept until the service restarts; the [Neon guide](docs/deploy-render-neon.md) shows how to keep them.
-
-## Run locally
-
-Requires **Python 3.12**, **Node.js 22**, **Git** and **Tesseract OCR**. These commands are for macOS or Linux.
-
-Install system dependencies:
-
-```sh
-# macOS
-brew install tesseract libomp
-
-# Ubuntu / Debian (use this instead of the macOS command)
-sudo apt-get update
-sudo apt-get install -y tesseract-ocr libgomp1
-```
-
-Clone and install:
+You need Python 3.12, Node.js 22 and Tesseract (`brew install tesseract libomp`, or `apt-get install tesseract-ocr libgomp1`).
 
 ```sh
 git clone https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026.git
 cd BharatGen-Patram-Innovision-2026
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-npm ci --prefix web
-npm run build --prefix web
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+npm ci --prefix web && npm run build --prefix web
+cp patram.env.example patram.env    # then add your Patram key; Git ignores this file
+python -m uvicorn ledgerlens.api:app --port 8765
 ```
 
-Start the app:
+Open http://127.0.0.1:8765. Run the tests with `python -m pytest -q`.
 
-```sh
-source .venv/bin/activate
-python -m uvicorn ledgerlens.api:app --host 127.0.0.1 --port 8765
-```
+To host it, use [Render's deploy page](https://render.com/deploy?repo=https://github.com/priyam-saha-17/BharatGen-Patram-Innovision-2026) and enter your key as `PATRAM_API_KEY`. Uploads are kept until the service restarts. To keep them, remove `LEDGERLENS_TEMPORARY_DB` and set `LEDGERLENS_DATABASE_URL` to a PostgreSQL address.
 
-Open **http://127.0.0.1:8765**. API docs: **http://127.0.0.1:8765/docs**. If that port is busy, choose another with `--port`.
+## Data
 
-To read with Patram, copy `patram.env.example` to `patram.env` and add your key. Git ignores that file. Without it, Tesseract is used. Local data is saved in `data/ledgerlens.db` using SQLite. To stop the server, press **Ctrl+C**.
-
-Run the tests with `python -m pytest -q`.
-
-## Good to know
-
-The category and risk models are trained on synthetic data and only suggest what to look at. The generator of that data has a **PolyForm Noncommercial** licence, so this is a noncommercial prototype. See [training and data sources](docs/training-and-validation.md).
+- **Sample bank statements:** AgamiAI Inc., [Indian Bank Statement Synthetic Dataset](https://huggingface.co/datasets/AgamiAI/Indian-Bank-Statements/), Hugging Face, 2025, Apache 2.0. The files `data/samples/digital_*` come from it. The customers and banks are invented.
+- **Test cases:** the statements in [`data/track1`](data/track1) and `data/samples/track1_*` are drawn by our own script, so that we know the right answer for each.
+- **Training data:** [SAML-D](https://www.kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml) and [synthetic-bank-dataset](https://github.com/mbazouz/synthetic-bank-dataset).

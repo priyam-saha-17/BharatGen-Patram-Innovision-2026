@@ -1,4 +1,5 @@
 import hashlib
+import io
 from datetime import date
 import json
 from pathlib import Path
@@ -26,7 +27,7 @@ from ledgerlens.patram_reader import load_settings
 
 load_settings()
 
-app=FastAPI(title='LedgerLens Level 1',version='0.1.0')
+app=FastAPI(title='LedgerLens',version='1.0.0')
 upload_processing=asyncio.Semaphore(1)
 store.init()
 
@@ -140,14 +141,25 @@ async def upload_batch(files:list[UploadFile]=File(...),customer_id:str=Form(...
 
 async def process_upload(file,account_json,currency,language,country,customer_id,account_holder_name='',request=None):
     suffix=Path(file.filename or '').suffix.lower()
-    if suffix not in ('.pdf','.csv','.xlsx','.json'): raise HTTPException(422,'Supported files: PDF, CSV, XLSX, JSON')
+    if suffix not in ('.pdf','.jpg','.jpeg','.png','.csv','.xlsx','.json'): raise HTTPException(422,'Supported files: PDF, JPG, PNG, CSV, XLSX, JSON')
     body=await file.read(30*1024*1024+1)
     if len(body)>30*1024*1024: raise HTTPException(413,'Maximum upload size is 30 MB')
     if not body: raise HTTPException(422,'Empty file')
+    if suffix in ('.jpg','.jpeg','.png'):filename,body=Path(file.filename).stem+'.pdf',await run_in_threadpool(photo_as_pdf,body)
+    else:filename=file.filename
     # OCR is synchronous and can take minutes on a small hosted instance.
     # Keep the event loop available for health checks and serialize model/OCR work.
     async with upload_processing:
-        return await run_in_threadpool(process_content,file.filename,body,account_json,currency,language,country,customer_id,account_holder_name,request)
+        return await run_in_threadpool(process_content,filename,body,account_json,currency,language,country,customer_id,account_holder_name,request)
+
+def photo_as_pdf(body):
+    """A photo of a page becomes a one-page A4-wide PDF, so that it goes through the same steps as a scan."""
+    from PIL import Image,ImageOps
+    try:
+        picture=ImageOps.exif_transpose(Image.open(io.BytesIO(body))).convert('RGB')
+    except Exception:raise HTTPException(422,'This picture cannot be opened')
+    picture.thumbnail((3000,3000))
+    out=io.BytesIO();picture.save(out,'PDF',resolution=picture.width/8.27);return out.getvalue()
 
 def intake_request(holder,account_number,period_start,period_end):
     """What the office asked the client for. Without the account and both dates there is no intake decision."""
@@ -188,7 +200,9 @@ def process_content(filename,body,account_json,currency,language,country,custome
         # The intake check is for Indian offices, and a wrong paper such as a bill may print no currency at all.
         if request:metadata.setdefault('currency','INR')
         d=extract_pdf(target,metadata) if suffix=='.pdf' else extract_structured(target,metadata)
-    except Exception as e: raise HTTPException(422,f'Cannot process file: {type(e).__name__}: {e}')
+    except Exception as e:
+        if 'PdfminerException' in type(e).__name__:raise HTTPException(422,'This file is not a readable PDF')
+        raise HTTPException(422,f'Cannot process file: {type(e).__name__}: {e}')
     d['intake']=intake_decision(d,request)
     d['filename']=Path(filename).name;d['id']=digest;d['customer_id']=customer_id
     if account_holder_name:d['account']['entered_holder_name']=account_holder_name

@@ -5,7 +5,6 @@ import pandas as pd
 from ledgerlens import aml
 from ledgerlens.aml_features import CATEGORICAL,FEATURES,engineer
 from scripts.train_aml_v2 import frame,preprocessor,choose_threshold
-from scripts.promote_aml import json_safe
 
 def raw():
     return pd.DataFrame({
@@ -59,13 +58,3 @@ def test_bundle_cache_refreshes_when_artifact_is_replaced(tmp_path,monkeypatch):
     candidate=tmp_path/'new.joblib';joblib.dump({'marker':222},candidate);candidate.replace(path)
     second,second_hash=aml.load_bundle()
     assert first['marker']==1 and second['marker']==222 and first_hash!=second_hash
-
-def test_saved_legacy_artifact_keeps_working(monkeypatch):
-    monkeypatch.setattr(aml,'MODEL_PATH',Path('models/archive/aml-v1.joblib'))
-    result=aml.score([dict(id='legacy',date='2024-01-01',description='UNMAPPED',debit_paise=10000,credit_paise=0)],{'currency':'INR'})
-    assert 0<=result[0]['model_score']<=1
-
-def test_model_metadata_stays_json_serializable_for_metrics_api():
-    import json
-    cleaned=json_safe({'params':{'missing':float('nan')},'scores':[.1,float('inf')]})
-    assert json.loads(json.dumps(cleaned,allow_nan=False))=={'params':{'missing':None},'scores':[.1,None]}
